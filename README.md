@@ -1,3 +1,14 @@
+<p align="center">
+  <img src="assets/banner.svg" alt="Carcará: segurança do seu projeto, em português" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/Luis-lhgdf/carcara-security/actions/workflows/ci.yml"><img src="https://github.com/Luis-lhgdf/carcara-security/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-MIT-EEE1CF" alt="Licença MIT"></a>
+  <img src="https://img.shields.io/badge/node-22%2B-EEE1CF" alt="Node 22+">
+  <img src="https://img.shields.io/badge/depend%C3%AAncias-0-FD4C00" alt="Zero dependências">
+</p>
+
 # Carcará
 
 **Segurança em português para o seu projeto.** O Carcará é uma ferramenta agêntica que você instala
@@ -12,19 +23,54 @@ com um comando e roda no próprio projeto. Ele:
 
 A entrada pode ser uma pasta, um repositório ou só a descrição da stack (`"Laravel 10.48.2, PHP 8.2"`).
 
-```
-      ▄▄▄████▄▄
-    ▄██████████▄      CARCARÁ
-   ██▓▓▓▓◉▓▓▄▄▄▖      vigia a segurança do alto
-   ██▓▓▓▓▓▓▓▀▀█▘
-    ▀█▄▓▓▓▓▄█▀        [1] Auditoria completa     CVEs + código + checklist
-      ▀▀████▀         [2] Só CVEs das libs       rápido, funciona sem IA
-                      [3] Pentest                só em staging, pede autorização
-                      [4] Abrir monitor
-```
-
 > **Estado:** v0.1. O agente de CVEs, os eventos, a CLI e o monitor já funcionam. A análise de código
 > na CLI chega na v0.2 e o pentest na v0.3. O checklist completo já roda pela skill.
+
+## Comece em 1 minuto
+
+1. Tenha o [Node.js 22 ou mais novo](https://nodejs.org).
+2. Na pasta do **seu** projeto, rode:
+
+   ```bash
+   npx carcara
+   ```
+
+   > O pacote ainda não está publicado no npm. Até lá, use direto do repositório:
+   > `git clone https://github.com/Luis-lhgdf/carcara-security` e
+   > `node carcara-security/cli/carcara.mjs` dentro da pasta do seu projeto.
+
+3. Escolha **[2] Só CVEs das libs**. Funciona sem IA, sem cadastro e sem chave de API.
+4. Leia o relatório em `.carcara/relatorios/`. Essa pasta já vem fora do Git.
+
+## Como funciona
+
+```
+seu projeto ──► inventário ──► pergunta na hora ──► relatório P0/P1/P2
+(lockfiles,     (nome + versão   OSV.dev · CISA KEV     com a versão que
+ Dockerfile,     exata)          EPSS · endoflife.date   corrige cada falha
+ workflows)
+```
+
+1. **Lê** as versões exatas que você usa: lockfiles, Dockerfile, `.nvmrc`, workflows.
+2. **Pergunta** às bases públicas se alguma dessas versões é vulnerável, maliciosa ou fora de suporte.
+3. **Prioriza** com dados de exploração real e diz para qual versão subir.
+4. Com IA disponível, **explica** cada achado em português e roda o checklist `SEC-*`.
+
+## Sempre atualizado?
+
+**Sim, sem precisar atualizar o Carcará.** Ele não guarda uma lista de vulnerabilidades: a cada
+execução, consulta as bases públicas na hora.
+
+| Aconteceu | Quando o Carcará avisa |
+|---|---|
+| Saiu uma CVE nova para uma lib que você usa | na próxima execução, assim que ela entra no OSV.dev (em geral, horas) |
+| Uma CVE antiga passou a ser explorada por atacantes | sobe para **P0** em até 12 h (cache local do CISA KEV) |
+| Publicaram uma versão maliciosa de um pacote | na próxima execução (avisos `MAL-` do OSV) |
+| Sua versão do PHP, Node ou Python saiu de suporte | em até 24 h (cache do endoflife.date) |
+
+O que **muda só com uma versão nova do Carcará**: o checklist `SEC-*`, as regras de prioridade e os
+formatos de arquivo que ele sabe ler. Para não depender de lembrar de rodar, a v0.4 traz uma
+GitHub Action com execução diária.
 
 ## Como instalar
 
@@ -144,6 +190,38 @@ falhas abertas): não vai para o Git nem para issue ou PR público.
 3. Commits em português.
 
 Vulnerabilidade no próprio Carcará: veja [SECURITY.md](SECURITY.md). Nada de issue pública.
+
+## Créditos
+
+O Carcará é um orquestrador: o trabalho pesado é feito por projetos e bases públicas de outras
+pessoas, chamados como programas externos ou consultados pela API. Nenhum código deles foi copiado
+para cá.
+
+**Dados consultados a cada execução**
+
+| Fonte | Mantido por | O que fornece |
+|---|---|---|
+| [OSV.dev](https://osv.dev) ([código](https://github.com/google/osv.dev), Apache-2.0) | Google e comunidade | vulnerabilidades e pacotes maliciosos por versão; os dados seguem a licença de cada fonte agregada |
+| [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | CISA (governo dos EUA) | CVEs com exploração ativa confirmada |
+| [EPSS](https://www.first.org/epss/) | FIRST.org | probabilidade de exploração nos próximos 30 dias |
+| [endoflife.date](https://endoflife.date) ([código](https://github.com/endoflife-date/endoflife.date), MIT) | comunidade | datas de fim de suporte |
+
+**Ferramentas chamadas quando estão instaladas**
+
+| Ferramenta | Licença | Uso no Carcará |
+|---|---|---|
+| [osv-scanner](https://github.com/google/osv-scanner) | Apache-2.0 | leitura de lockfiles com cobertura maior (v0.1) |
+| [Trivy](https://github.com/aquasecurity/trivy) | Apache-2.0 | imagens e sistema operacional (planejado) |
+| [Semgrep](https://github.com/semgrep/semgrep) | LGPL-2.1 | padrões inseguros no código (v0.2) |
+| [Gitleaks](https://github.com/gitleaks/gitleaks) | MIT | segredos no repositório (v0.2) |
+| [zizmor](https://github.com/zizmorcore/zizmor) | MIT | workflows do GitHub Actions (v0.2) |
+| [Nuclei](https://github.com/projectdiscovery/nuclei) | MIT | pentest passivo (v0.3) |
+| [Strix](https://github.com/usestrix/strix) | Apache-2.0 | pentest com IA, só em staging (v0.3) |
+
+A base de conhecimento se apoia em material público do [OWASP](https://owasp.org) (Top 10, ASVS,
+WSTG, Cheat Sheets), [NIST](https://www.nist.gov) e [CWE](https://cwe.mitre.org); as fontes de cada
+tema estão no `referencias.md` da pasta. O mascote em pixel art foi feito para o projeto
+(`scripts/gerar-arte.mjs`) e segue a licença MIT.
 
 ## Licença
 

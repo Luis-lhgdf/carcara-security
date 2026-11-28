@@ -17,7 +17,7 @@ const RAIZ_PACOTE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const VERSAO = JSON.parse(fs.readFileSync(path.join(RAIZ_PACOTE, 'package.json'), 'utf8')).version;
 
 const AJUDA = `
-${cor.laranja(cor.negrito('carcara'))} ${VERSAO} — vigia a segurança do seu projeto
+${cor.laranja(cor.negrito('carcara'))} ${VERSAO} — segurança do seu projeto, em português
 
 ${cor.negrito('Uso')}
   npx carcara                       tela inicial (interativa)
@@ -128,12 +128,14 @@ async function telaInicial(op) {
   const info = [
     '',
     cor.laranja(cor.negrito('CARCARÁ')) + cor.cinza(` ${VERSAO}`),
-    cor.cinza('vigia a segurança do alto'),
+    cor.cinza('CVEs das libs · análise de código · pentest'),
     '',
     `${cor.cinza('projeto')}  ${cor.negrito(path.basename(raiz))} ${cor.cinza('(' + resumoProjeto(raiz) + ')')}`,
     `${cor.cinza('IA')}       ${ia ? cor.verde(ia.rotulo) : cor.amarelo('nenhuma (a parte de CVEs funciona sem IA)')}`,
   ];
-  process.stdout.write('\n' + lado(mascote(), info) + '\n\n');
+  const desenho = mascote();
+  const texto = desenho.length ? [...Array(Math.max(0, Math.floor((desenho.length - info.length) / 2))).fill(''), ...info] : info;
+  process.stdout.write('\n' + lado(desenho.map((l) => '  ' + l), texto, desenho.length ? 30 : 2) + '\n\n');
   const opcoes = [
     ['1', 'Auditoria completa', 'CVEs + código + checklist'],
     ['2', 'Só CVEs das libs', 'rápido, funciona sem IA'],
