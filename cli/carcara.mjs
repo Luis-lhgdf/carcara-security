@@ -1,0 +1,242 @@
+#!/usr/bin/env node
+// Carcará — ferramenta agêntica de segurança em português.
+// Uso: npx carcara [comando] [pasta] [opções]
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { criarRegistro } from '../lib/eventos.mjs';
+import { detectarIa } from '../lib/ia.mjs';
+import { montarRelatorio, gravarRelatorio } from '../lib/relatorio.mjs';
+import { executarCves } from '../agentes/cves/index.mjs';
+import { listarArquivos, encontrarLockfiles } from '../agentes/cves/lockfiles.mjs';
+import { abrirMonitor } from './monitor.mjs';
+import { cor, corPrioridade, mascote, lado, cortar } from './tela.mjs';
+
+const RAIZ_PACOTE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const VERSAO = JSON.parse(fs.readFileSync(path.join(RAIZ_PACOTE, 'package.json'), 'utf8')).version;
+
+const AJUDA = `
+${cor.laranja(cor.negrito('carcara'))} ${VERSAO} — vigia a segurança do seu projeto
+
+${cor.negrito('Uso')}
+  npx carcara                       tela inicial (interativa)
+  npx carcara cves [pasta]          CVEs das libs e runtimes (funciona sem IA)
+  npx carcara cves --stack "Laravel 10.48.2, PHP 8.2, MySQL 8"
+  npx carcara monitor [pasta]       acompanha os agentes em tempo real
+  npx carcara auditoria [pasta]     CVEs + orientação para a auditoria completa
+  npx carcara pentest               (v0.3) só em staging e com autorização
+
+${cor.negrito('Opções de cves')}
+  --stack "<descrição>"             analisa uma stack descrita, sem pasta
+  --json                            imprime o resultado em JSON (para a skill e CI)
+  --falhar-em P0|P1|P2              sai com código 2 se houver achado nessa prioridade ou mais grave
+  --sem-osv-scanner                 ignora o osv-scanner instalado e usa a API do OSV
+
+Eventos: <pasta>/.carcara/eventos.jsonl · Relatórios: <pasta>/.carcara/relatorios/ (fora do Git)
+`;
+
+function analisarArgs(argv) {
+  const op = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--json') op.json = true;
+    else if (a === '--sem-osv-scanner') op.semOsvScanner = true;
+    else if (a === '--stack') op.stack = argv[++i];
+    else if (a.startsWith('--stack=')) op.stack = a.slice(8);
+    else if (a === '--falhar-em') op.falharEm = String(argv[++i] || '').toUpperCase();
+    else if (a.startsWith('--falhar-em=')) op.falharEm = a.slice(12).toUpperCase();
+    else if (a === '-h' || a === '--ajuda' || a === '--help') op.ajuda = true;
+    else if (a === '-v' || a === '--versao' || a === '--version') op.versao = true;
+    else if (a.startsWith('-')) throw new Error(`opção desconhecida: ${a}`);
+    else op._.push(a);
+  }
+  if (op.falharEm && !['P0', 'P1', 'P2'].includes(op.falharEm)) throw new Error('--falhar-em aceita P0, P1 ou P2');
+  return op;
+}
+
+function resolverPasta(p) {
+  const raiz = path.resolve(p || '.');
+  if (!fs.existsSync(raiz) || !fs.statSync(raiz).isDirectory()) throw new Error(`pasta não encontrada: ${raiz}`);
+  return raiz;
+}
+
+async function comandoCves(op, { silencioso = false } = {}) {
+  const pasta = op._[1];
+  // só com --stack e sem pasta: eventos e relatório vão para a pasta atual
+  const raizSaida = resolverPasta(pasta);
+  const raizAnalise = op.stack && !pasta ? null : raizSaida;
+  const humano = !op.json && !silencioso;
+
+  const registro = criarRegistro(raizSaida, {
+    aoEmitir: humano
+      ? (ev) => {
+          if (ev.tipo === 'progresso' || ev.tipo === 'inicio') process.stderr.write(cor.cinza(`  · ${ev.agente}: ${ev.mensagem}\n`));
+          else if (ev.tipo === 'aviso') process.stderr.write(cor.amarelo(`  ! ${ev.mensagem}\n`));
+        }
+      : undefined,
+  });
+
+  if (humano) process.stderr.write(cor.laranja(cor.negrito('\n Carcará · CVEs das libs\n\n')));
+  const ia = detectarIa();
+  const resultado = await executarCves({ raiz: raizAnalise, stack: op.stack, registro, usarOsvScanner: !op.semOsvScanner });
+
+  registro.emitir('relatorio', 'inicio', { mensagem: 'montando relatório' });
+  const projeto = op.stack && !pasta ? 'stack descrita' : path.basename(raizSaida);
+  const md = montarRelatorio({ projeto, resultado, ia, versao: VERSAO });
+  const arq = gravarRelatorio(raizSaida, md);
+  registro.emitir('relatorio', 'fim', { mensagem: 'relatório pronto', relatorio: arq });
+
+  if (op.json) {
+    process.stdout.write(JSON.stringify({ versao: VERSAO, relatorio: arq, ia: ia?.tipo || null, ...resultado }, null, 2) + '\n');
+  } else if (humano) {
+    const { contagem, achados } = resultado;
+    process.stdout.write('\n');
+    process.stdout.write(`  ${cor.vermelho('P0 ' + contagem.P0)}  ${cor.laranja('P1 ' + contagem.P1)}  ${cor.amarelo('P2 ' + contagem.P2)}\n\n`);
+    const largura = (process.stdout.columns || 100) - 6;
+    for (const a of achados.slice(0, 15)) {
+      const titulo = a.pacote ? `${a.pacote} ${a.versao}` : a.titulo;
+      const corr = a.corrigida ? `→ ${a.corrigida}` : a.correcao ? `→ ${a.correcao}` : '';
+      process.stdout.write(`  ${corPrioridade[a.prioridade](a.prioridade)} ${cortar(`${a.id}  ${titulo}  ${cor.verde(corr)}`, largura + 20)}\n`);
+    }
+    if (achados.length > 15) process.stdout.write(cor.cinza(`  … e mais ${achados.length - 15}\n`));
+    if (!achados.length) process.stdout.write(cor.verde('  Nenhuma vulnerabilidade conhecida nas versões encontradas.\n'));
+    process.stdout.write(`\n  Relatório: ${arq}\n`);
+    if (!ia) process.stdout.write(cor.cinza('  Sem IA detectada: relatório sem camada explicativa.\n'));
+    process.stdout.write('\n');
+  }
+
+  if (op.falharEm) {
+    const ordem = { P0: 0, P1: 1, P2: 2 };
+    if (resultado.achados.some((a) => ordem[a.prioridade] <= ordem[op.falharEm])) process.exitCode = 2;
+  }
+  return resultado;
+}
+
+function resumoProjeto(raiz) {
+  const arquivos = listarArquivos(raiz, 3);
+  const ecos = [...new Set(encontrarLockfiles(raiz, arquivos).map((l) => l.ecossistema))];
+  const extras = [];
+  if (arquivos.some((a) => /(^|\/)Dockerfile/i.test(a))) extras.push('Docker');
+  if (arquivos.some((a) => a.startsWith('.github/workflows/'))) extras.push('GitHub Actions');
+  return [...ecos, ...extras].join(', ') || 'nenhum manifesto reconhecido';
+}
+
+async function telaInicial(op) {
+  const raiz = resolverPasta(op._[0]);
+  const ia = detectarIa();
+  const info = [
+    '',
+    cor.laranja(cor.negrito('CARCARÁ')) + cor.cinza(` ${VERSAO}`),
+    cor.cinza('vigia a segurança do alto'),
+    '',
+    `${cor.cinza('projeto')}  ${cor.negrito(path.basename(raiz))} ${cor.cinza('(' + resumoProjeto(raiz) + ')')}`,
+    `${cor.cinza('IA')}       ${ia ? cor.verde(ia.rotulo) : cor.amarelo('nenhuma (a parte de CVEs funciona sem IA)')}`,
+  ];
+  process.stdout.write('\n' + lado(mascote(), info) + '\n\n');
+  const opcoes = [
+    ['1', 'Auditoria completa', 'CVEs + código + checklist'],
+    ['2', 'Só CVEs das libs', 'rápido, funciona sem IA'],
+    ['3', 'Pentest', 'só em staging, pede autorização'],
+    ['4', 'Abrir monitor', ''],
+  ];
+  for (const [k, t, d] of opcoes) process.stdout.write(`  ${cor.laranja('[' + k + ']')} ${t.padEnd(20)} ${cor.cinza(d)}\n`);
+  process.stdout.write(cor.cinza('\n  [q] sair\n\n'));
+
+  const tecla = await lerTecla();
+  const opAlvo = { ...op, _: ['cves', raiz] };
+  switch (tecla) {
+    case '1':
+      await comandoAuditoria(opAlvo);
+      break;
+    case '2':
+      await comandoCves(opAlvo);
+      break;
+    case '3':
+      comandoPentest();
+      break;
+    case '4':
+      abrirMonitor(raiz);
+      break;
+    default:
+      process.stdout.write('\n');
+  }
+}
+
+function lerTecla() {
+  return new Promise((resolve) => {
+    const stdin = process.stdin;
+    stdin.setRawMode(true);
+    stdin.resume();
+    stdin.once('data', (b) => {
+      stdin.setRawMode(false);
+      stdin.pause();
+      const k = b.toString();
+      resolve(k === '\u0003' ? 'q' : k);
+    });
+  });
+}
+
+async function comandoAuditoria(op) {
+  await comandoCves(op);
+  process.stdout.write(
+    [
+      cor.negrito('  Próximos passos da auditoria completa'),
+      '  A análise de código e o checklist SEC-* (202 itens) rodam pela skill, com a sua IA:',
+      `    · no Claude Code: ${cor.laranja('/plugin marketplace add Luis-lhgdf/carcara-security')} e depois ${cor.laranja('/carcara')}`,
+      `    · em outros agentes: ${cor.laranja('npx skills add Luis-lhgdf/carcara-security')}`,
+      cor.cinza('  A CLI ganha análise de código (Semgrep, Gitleaks, zizmor) na v0.2.'),
+      '',
+    ].join('\n') + '\n',
+  );
+}
+
+function comandoPentest() {
+  process.stdout.write(
+    [
+      '',
+      cor.negrito('  Pentest chega na v0.3.'),
+      '  Regras que já valem: Nuclei só com templates passivos por padrão; templates ativos e Strix',
+      '  exigem flag explícita, URL de staging e autorização registrada no relatório. Nunca em produção.',
+      '',
+    ].join('\n') + '\n',
+  );
+}
+
+async function main() {
+  let op;
+  try {
+    op = analisarArgs(process.argv.slice(2));
+  } catch (e) {
+    process.stderr.write(cor.vermelho(`erro: ${e.message}\n`) + AJUDA);
+    process.exit(64);
+  }
+  if (op.versao) return void process.stdout.write(VERSAO + '\n');
+  if (op.ajuda) return void process.stdout.write(AJUDA);
+
+  const comando = op._[0];
+  switch (comando) {
+    case 'cves':
+      return comandoCves(op);
+    case 'auditoria':
+      return comandoAuditoria(op);
+    case 'monitor':
+      return abrirMonitor(resolverPasta(op._[1]));
+    case 'pentest':
+      return comandoPentest();
+    case 'ajuda':
+      return void process.stdout.write(AJUDA);
+    default:
+      if (comando && !fs.existsSync(comando)) {
+        process.stderr.write(cor.vermelho(`comando desconhecido: ${comando}\n`) + AJUDA);
+        process.exit(64);
+      }
+      if (!process.stdin.isTTY || !process.stdout.isTTY) return void process.stdout.write(AJUDA);
+      return telaInicial(op);
+  }
+}
+
+main().catch((e) => {
+  process.stderr.write(cor.vermelho(`erro: ${e.message}\n`));
+  process.exit(1);
+});

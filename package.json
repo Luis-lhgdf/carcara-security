@@ -1,0 +1,46 @@
+{
+  "name": "carcara",
+  "version": "0.1.0",
+  "description": "Ferramenta agêntica de segurança em português: CVEs das libs, análise de código e pentest, com a IA que você já tem.",
+  "type": "module",
+  "bin": {
+    "carcara": "cli/carcara.mjs"
+  },
+  "files": [
+    "cli/",
+    "lib/",
+    "agentes/",
+    "skills/",
+    "base/",
+    "checklist/",
+    "AGENTS.md",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test testes/unidade.test.mjs",
+    "links": "python scripts/verificar-links.py"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "seguranca",
+    "security",
+    "cve",
+    "osv",
+    "sca",
+    "supply-chain",
+    "claude-code",
+    "skill",
+    "pentest"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Luis-lhgdf/carcara-security.git"
+  },
+  "homepage": "https://github.com/Luis-lhgdf/carcara-security#readme",
+  "bugs": "https://github.com/Luis-lhgdf/carcara-security/issues",
+  "license": "MIT",
+  "author": "Luis Gomes"
+}

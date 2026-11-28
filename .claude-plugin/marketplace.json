@@ -1,0 +1,19 @@
+{
+  "name": "carcara",
+  "owner": {
+    "name": "Luis Gomes",
+    "url": "https://github.com/Luis-lhgdf"
+  },
+  "metadata": {
+    "description": "Carcará: segurança em português para o seu projeto."
+  },
+  "plugins": [
+    {
+      "name": "carcara",
+      "source": "./",
+      "description": "Auditoria de segurança em português: CVEs das libs, checklist SEC-* e relatório priorizado.",
+      "version": "0.1.0",
+      "category": "security"
+    }
+  ]
+}

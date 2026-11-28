@@ -1,0 +1,10 @@
+# Relatórios de auditoria de projetos reais ficam só na máquina local:
+# descrevem infraestrutura real (rotas, versões, falhas abertas).
+relatorios/*/
+!relatorios/MODELO.md
+!relatorios/.gitkeep
+
+# Saída do Carcará (eventos e relatórios descrevem o projeto)
+.carcara/
+node_modules/
+*.tgz

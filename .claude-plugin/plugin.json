@@ -1,0 +1,13 @@
+{
+  "name": "carcara",
+  "version": "0.1.0",
+  "description": "Auditoria de segurança em português: CVEs das libs (OSV, CISA KEV, EPSS), checklist SEC-* com 202 itens e relatório priorizado P0/P1/P2.",
+  "author": {
+    "name": "Luis Gomes",
+    "url": "https://github.com/Luis-lhgdf"
+  },
+  "homepage": "https://github.com/Luis-lhgdf/carcara-security",
+  "repository": "https://github.com/Luis-lhgdf/carcara-security",
+  "license": "MIT",
+  "keywords": ["seguranca", "security", "cve", "osv", "auditoria", "lgpd"]
+}
