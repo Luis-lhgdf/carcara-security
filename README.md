@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Carcará: segurança do seu projeto, em português" width="100%">
+  <img src="assets/banner.svg" alt="Carcará: segurança do seu projeto" width="100%">
 </p>
 
 <p align="center">
@@ -11,7 +11,7 @@
 
 # Carcará
 
-**Segurança em português para o seu projeto.** O Carcará é uma ferramenta agêntica que você instala
+**Segurança para o seu projeto.** O Carcará é uma ferramenta agêntica que você instala
 com um comando e roda no próprio projeto. Ele:
 
 1. **Avisa sobre CVEs nas libs e versões que você usa**, incluindo as antigas: quem adota hoje uma

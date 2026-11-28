@@ -1,6 +1,6 @@
 ---
 name: carcara
-description: Auditoria de segurança em português de um projeto (pasta, repositório ou só a descrição da stack). Use quando pedirem para auditar segurança, checar CVEs ou vulnerabilidades das bibliotecas e versões, revisar dependências, fazer checklist de segurança, LGPD, ou "rodar o carcará". Combina CVEs determinísticas (OSV, CISA KEV, EPSS, endoflife.date) com o checklist SEC-* de 202 itens e gera relatório P0/P1/P2 fora do Git.
+description: Auditoria de segurança de um projeto (pasta, repositório ou só a descrição da stack). Use quando pedirem para auditar segurança, checar CVEs ou vulnerabilidades das bibliotecas e versões, revisar dependências, fazer checklist de segurança, LGPD, ou "rodar o carcará". Combina CVEs determinísticas (OSV, CISA KEV, EPSS, endoflife.date) com o checklist SEC-* de 202 itens e gera relatório P0/P1/P2 fora do Git.
 ---
 
 # Carcará — auditoria de segurança

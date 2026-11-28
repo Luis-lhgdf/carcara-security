@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="Carcará: segurança do seu projeto, em português" shape-rendering="crispEdges">
-<title>Carcará: segurança do seu projeto, em português</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="Carcará: segurança do seu projeto" shape-rendering="crispEdges">
+<title>Carcará: segurança do seu projeto</title>
 <rect width="1280" height="320" rx="16" fill="#050504"/>
 <defs><clipPath id="disco"><circle cx="190" cy="160" r="120"/></clipPath></defs>
 <circle cx="190" cy="160" r="120" fill="#4F86B8"/>
@@ -7,7 +7,7 @@
 <g shape-rendering="auto">
 <text x="360" y="148" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="76" font-weight="700" letter-spacing="4" fill="#EEE1CF">CARCAR<tspan fill="#FD4C00">Á</tspan></text>
 <rect x="362" y="168" width="96" height="6" rx="3" fill="#FD4C00"/>
-<text x="360" y="214" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="28" fill="#EEE1CF">Segurança do seu projeto, em português.</text>
+<text x="360" y="214" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="28" fill="#EEE1CF">Segurança do seu projeto.</text>
 <text x="360" y="252" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#9C9286">CVEs das libs · análise de código · pentest</text>
 <text x="360" y="292" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="22" fill="#FD4C00">$ npx carcara</text>
 </g>

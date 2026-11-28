@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Carcará — ferramenta agêntica de segurança em português.
+// Carcará — ferramenta agêntica de segurança.
 // Uso: npx carcara [comando] [pasta] [opções]
 
 import fs from 'node:fs';
@@ -17,7 +17,7 @@ const RAIZ_PACOTE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const VERSAO = JSON.parse(fs.readFileSync(path.join(RAIZ_PACOTE, 'package.json'), 'utf8')).version;
 
 const AJUDA = `
-${cor.laranja(cor.negrito('carcara'))} ${VERSAO} — segurança do seu projeto, em português
+${cor.laranja(cor.negrito('carcara'))} ${VERSAO} — segurança do seu projeto
 
 ${cor.negrito('Uso')}
   npx carcara                       tela inicial (interativa)

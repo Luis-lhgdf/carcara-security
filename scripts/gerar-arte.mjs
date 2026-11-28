@@ -37,7 +37,7 @@ const MONO = "font-family=\"'Cascadia Code', Consolas, 'Courier New', monospace\
 const banner = svg(
   1280,
   320,
-  'Carcará: segurança do seu projeto, em português',
+  'Carcará: segurança do seu projeto',
   [
     `<rect width="1280" height="320" rx="16" fill="${TINTA}"/>`,
     `<defs><clipPath id="disco"><circle cx="190" cy="160" r="120"/></clipPath></defs>`,
@@ -46,7 +46,7 @@ const banner = svg(
     `<g shape-rendering="auto">`,
     `<text x="360" y="148" ${FONTE} font-size="76" font-weight="700" letter-spacing="4" fill="${CREME}">CARCAR<tspan fill="${LARANJA}">Á</tspan></text>`,
     `<rect x="362" y="168" width="96" height="6" rx="3" fill="${LARANJA}"/>`,
-    `<text x="360" y="214" ${FONTE} font-size="28" fill="${CREME}">Segurança do seu projeto, em português.</text>`,
+    `<text x="360" y="214" ${FONTE} font-size="28" fill="${CREME}">Segurança do seu projeto.</text>`,
     `<text x="360" y="252" ${FONTE} font-size="20" fill="#9C9286">CVEs das libs · análise de código · pentest</text>`,
     `<text x="360" y="292" ${MONO} font-size="22" fill="${LARANJA}">$ npx carcara</text>`,
     `</g>`,
