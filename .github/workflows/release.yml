@@ -1,0 +1,34 @@
+# Anexa o pacote (carcara.tgz) a cada release publicada.
+# É o arquivo que `npx -y https://github.com/Luis-lhgdf/carcara-security/releases/latest/download/carcara.tgz`
+# baixa: por HTTPS, sem o npx chamar o Git (que alguns antivírus barram por comportamento).
+name: release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  pacote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: npm test
+      - name: Confere que a tag bate com o package.json
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test "v$(node -p "require('./package.json').version")" = "$TAG"
+      - run: npm pack && mv carcara-*.tgz carcara.tgz
+      - name: Anexa à release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" carcara.tgz --clobber --repo "$GITHUB_REPOSITORY"
