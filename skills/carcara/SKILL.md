@@ -43,7 +43,7 @@ camadas, e a ordem importa:
    Se não existir, use a versão publicada e fixada: `npx -y carcara@0.1.0 cves "<pasta>" --json`.
    Para stack descrita: `... cves --stack "Laravel 10.48.2, PHP 8.2.10" --json`.
    A CLI grava eventos em `<pasta>/.carcara/eventos.jsonl` (a pessoa pode acompanhar com
-   `npx carcara monitor`) e um relatório Markdown em `<pasta>/.carcara/relatorios/`.
+   `npx carcara-security monitor`) e um relatório Markdown em `<pasta>/.carcara/relatorios/`.
 
 3. **Explicar o resultado.** Para cada P0 e P1: o que é a falha em linguagem simples, se o
    caminho vulnerável é realmente usado no projeto (procure o uso da função/rota afetada no código,

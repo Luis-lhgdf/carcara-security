@@ -36,7 +36,7 @@ Ele roda o Carcará no seu projeto e explica o resultado.
 
 ```text
 Quero checar a segurança deste projeto com o Carcará (https://github.com/Luis-lhgdf/carcara-security).
-Na pasta do projeto, rode `npx -y https://github.com/Luis-lhgdf/carcara-security/releases/latest/download/carcara.tgz cves .`
+Na pasta do projeto, rode `npx -y carcara-security cves .`
 (precisa de Node 22 ou mais novo; se faltar, me diga como instalar; se o antivírus bloquear, não
 desative: me avise). Depois me explique os achados P0 e
 P1 em palavras simples, com a versão para a qual atualizar cada um, e pergunte antes de mudar
@@ -47,7 +47,7 @@ Ou escolha a ferramenta:
 
 | Onde | Como |
 |---|---|
-| **Terminal** | `npx -y https://github.com/Luis-lhgdf/carcara-security/releases/latest/download/carcara.tgz` na pasta do projeto (Node 22+) |
+| **Terminal** | `npx carcara-security` na pasta do projeto (Node 22+) |
 | **Claude Code** | `/plugin marketplace add Luis-lhgdf/carcara-security`, depois `/plugin install carcara@carcara` e `/carcara` |
 | **Codex, Cursor e outros** | `npx skills add Luis-lhgdf/carcara-security` e peça "rode o carcará" |
 | **GitHub** | [workflow pronto](docs/usar.md#github-ci) que falha o CI quando aparece um P0 |

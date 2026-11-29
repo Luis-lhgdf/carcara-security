@@ -48,7 +48,7 @@ const banner = svg(
     `<rect x="362" y="168" width="96" height="6" rx="3" fill="${LARANJA}"/>`,
     `<text x="360" y="214" ${FONTE} font-size="28" fill="${CREME}">Segurança do seu projeto.</text>`,
     `<text x="360" y="252" ${FONTE} font-size="20" fill="#9C9286">CVEs das libs · análise de código · pentest</text>`,
-    `<text x="360" y="292" ${MONO} font-size="22" fill="${LARANJA}">$ npx carcara</text>`,
+    `<text x="360" y="292" ${MONO} font-size="22" fill="${LARANJA}">$ npx carcara-security</text>`,
     `</g>`,
   ].join('\n'),
 );
@@ -147,7 +147,7 @@ const terminal = svg(
     `<circle cx="34" cy="26" r="7" fill="#3A332D"/><circle cx="58" cy="26" r="7" fill="#3A332D"/><circle cx="82" cy="26" r="7" fill="#3A332D"/>`,
     `<g shape-rendering="auto">`,
     `<text x="112" y="32" ${MONO} font-size="16" fill="#8C847A">PowerShell · meu-saas</text>`,
-    `<text x="64" y="100" ${MONO} font-size="17" fill="#E6DED2" xml:space="preserve"><tspan fill="#8C847A">PS C:\\projetos\\meu-saas&gt;</tspan> npx carcara cves</text>`,
+    `<text x="64" y="100" ${MONO} font-size="17" fill="#E6DED2" xml:space="preserve"><tspan fill="#8C847A">PS C:\\projetos\\meu-saas&gt;</tspan> npx carcara-security cves</text>`,
     ...textos,
     `</g>`,
   ].join('\n'),

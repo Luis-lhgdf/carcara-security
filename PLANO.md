@@ -17,7 +17,7 @@ Entrada: uma pasta ou repositório, ou apenas a descrição da stack ("Laravel 1
 
 - Marca: **Carcará** (falcão brasileiro que vigia do alto; é também o mascote)
 - Repositório: `Luis-lhgdf/carcara-security` (projeto novo; a base de conhecimento e o checklist vieram de um projeto anterior, sem o histórico dele)
-- Pacote npm e comando: `carcara` → `npx carcara`
+- Pacote npm e comando: `carcara-security` → `npx carcara-security` (instalado: `carcara`)
 - Reservar também no npm: `carcara-security` e `carcara-sec` (evita pacote impostor)
 
 ## Decisões de arquitetura

@@ -5,7 +5,7 @@
 **Não abra issue pública.** Use o reporte privado do GitHub:
 aba **Security → Report a vulnerability** deste repositório.
 
-Inclua: versão (`npx carcara --versao`), sistema operacional, passos para reproduzir e o impacto.
+Inclua: versão (`npx carcara-security --versao`), sistema operacional, passos para reproduzir e o impacto.
 Resposta inicial em até 7 dias. Correções de falhas críticas saem como versão de patch com aviso
 (GHSA) publicado depois da correção.
 
@@ -22,4 +22,4 @@ Resposta inicial em até 7 dias. Correções de falhas críticas saem como vers�
 
 - Publicação no npm com trusted publishing e provenance; 2FA nas contas.
 - Actions fixadas por SHA; Dependabot para as Actions.
-- Instalação oficial via `npx carcara` ou plugin; nunca `curl | bash`.
+- Instalação oficial via `npx carcara-security` ou plugin; nunca `curl | bash`.

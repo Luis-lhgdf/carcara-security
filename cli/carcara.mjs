@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Carcará — ferramenta agêntica de segurança.
-// Uso: npx carcara [comando] [pasta] [opções]
+// Uso: npx carcara-security [comando] [pasta] [opções]
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,12 +21,13 @@ const AJUDA = `
 ${cor.laranja(cor.negrito('carcara'))} ${VERSAO} — segurança do seu projeto
 
 ${cor.negrito('Uso')}
-  npx carcara                       tela inicial (interativa)
-  npx carcara cves [pasta]          CVEs das libs e runtimes (funciona sem IA)
-  npx carcara cves --stack "Laravel 10.48.2, PHP 8.2, MySQL 8"
-  npx carcara monitor [pasta]       acompanha os agentes em tempo real
-  npx carcara auditoria [pasta]     CVEs + orientação para a auditoria completa
-  npx carcara pentest               (v0.3) só em staging e com autorização
+  npx carcara-security                     tela inicial (interativa)
+  npx carcara-security cves [pasta]        CVEs das libs e runtimes (funciona sem IA)
+  npx carcara-security cves --stack "Laravel 10.48.2, PHP 8.2, MySQL 8"
+  npx carcara-security monitor [pasta]     acompanha os agentes em tempo real
+  npx carcara-security auditoria [pasta]   CVEs + orientação para a auditoria completa
+  npx carcara-security pentest             (v0.3) só em staging e com autorização
+  Instalado (npm install -g carcara-security), o comando também é só "carcara".
 
 ${cor.negrito('Opções de cves')}
   --stack "<descrição>"             analisa uma stack descrita, sem pasta

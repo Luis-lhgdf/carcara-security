@@ -10,7 +10,7 @@ O jeito mais fácil. Funciona no Claude Code, Codex, Cursor e em qualquer agente
 
 ```text
 Quero checar a segurança deste projeto com o Carcará (https://github.com/Luis-lhgdf/carcara-security).
-Na pasta do projeto, rode `npx -y https://github.com/Luis-lhgdf/carcara-security/releases/latest/download/carcara.tgz cves .`
+Na pasta do projeto, rode `npx -y carcara-security cves .`
 (precisa de Node 22 ou mais novo; se faltar, me diga como instalar; se o antivírus bloquear, não
 desative: me avise). Depois me explique os achados P0 e
 P1 em palavras simples, com a versão para a qual atualizar cada um, e pergunte antes de mudar
@@ -55,7 +55,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-      - run: npx -y https://github.com/Luis-lhgdf/carcara-security/releases/latest/download/carcara.tgz cves . --falhar-em P0
+      - run: npx -y carcara-security cves . --falhar-em P0
 ```
 
 > Em repositório público, o log do Actions é público e mostra os achados. A Action oficial, com
@@ -66,12 +66,11 @@ jobs:
 Na pasta do seu projeto:
 
 ```bash
-npx -y https://github.com/Luis-lhgdf/carcara-security/releases/latest/download/carcara.tgz
+npx carcara-security
 ```
 
-Precisa do Node 22 ou mais novo. O npx baixa o pacote da última release por HTTPS e roda, sem instalar
-nada. Se o antivírus bloquear, não desative a proteção: use o plugin do Claude Code ou aguarde a versão no
-npm, quando o comando vira só `npx carcara`.
+Precisa do Node 22 ou mais novo. O npx baixa o pacote do npm e roda, sem instalar nada. Para instalar de
+vez: `npm install -g carcara-security`, e o comando fica `carcara`.
 
 ## Atualizar
 
@@ -84,7 +83,8 @@ A CLI avisa quando sai uma versão nova, na tela inicial e no fim da análise:
 
 | Como você usa | Como atualizar |
 |---|---|
-| `npx -y …/releases/latest/download/carcara.tgz` | nada a fazer: o link aponta sempre para a última versão (se o npx reaproveitar uma cópia antiga, acrescente `--prefer-online`) |
+| `npx carcara-security` | nada a fazer: o npx usa a versão mais nova publicada (se reaproveitar uma cópia antiga, rode `npx carcara-security@latest`) |
+| `npm install -g carcara-security` | `npm install -g carcara-security@latest` |
 | Plugin do Claude Code | em `/plugin`, atualize o marketplace `carcara` |
 | Skill | rode `npx skills add Luis-lhgdf/carcara-security` de novo |
 | Clone do repositório | `git pull` |
@@ -94,15 +94,13 @@ consulta ao GitHub), defina `CARCARA_SEM_AVISO_DE_VERSAO=1`.
 
 ## Uso rápido
 
-Enquanto o pacote não está no npm, troque `npx carcara` por `npx -y https://github.com/Luis-lhgdf/carcara-security/releases/latest/download/carcara.tgz`.
-
 ```bash
-npx carcara                                # tela inicial
-npx carcara cves                           # CVEs da pasta atual
-npx carcara cves ../meu-projeto --json     # saída para CI ou para a skill
-npx carcara cves --stack "Django 4.2.1, PostgreSQL 15"
-npx carcara cves --falhar-em P1            # código 2 se houver P0 ou P1 (use no CI)
-npx carcara monitor                        # acompanha os agentes em outro terminal
+npx carcara-security                        # tela inicial
+npx carcara-security cves                           # CVEs da pasta atual
+npx carcara-security cves ../meu-projeto --json     # saída para CI ou para a skill
+npx carcara-security cves --stack "Django 4.2.1, PostgreSQL 15"
+npx carcara-security cves --falhar-em P1            # código 2 se houver P0 ou P1 (use no CI)
+npx carcara-security monitor                        # acompanha os agentes em outro terminal
 ```
 
 No Claude Code, com o plugin instalado: `/carcara audite este projeto`.

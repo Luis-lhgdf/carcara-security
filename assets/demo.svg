@@ -6,7 +6,7 @@
 <circle cx="34" cy="26" r="7" fill="#3A332D"/><circle cx="58" cy="26" r="7" fill="#3A332D"/><circle cx="82" cy="26" r="7" fill="#3A332D"/>
 <g shape-rendering="auto">
 <text x="112" y="32" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="16" fill="#8C847A">PowerShell · meu-saas</text>
-<text x="64" y="100" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="17" fill="#E6DED2" xml:space="preserve"><tspan fill="#8C847A">PS C:\projetos\meu-saas&gt;</tspan> npx carcara cves</text>
+<text x="64" y="100" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="17" fill="#E6DED2" xml:space="preserve"><tspan fill="#8C847A">PS C:\projetos\meu-saas&gt;</tspan> npx carcara-security cves</text>
 <text class="l0" x="64" y="150" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="17" fill="#E6DED2" xml:space="preserve"><tspan fill="#E8C15A">inventário</tspan>  <tspan fill="#C8C5C0">lendo C:\projetos\meu-saas</tspan></text>
 <text class="l1" x="64" y="178" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="17" fill="#E6DED2" xml:space="preserve"><tspan fill="#E8C15A">inventário</tspan>  <tspan fill="#C8C5C0">1 lockfile(s), 7 pacote(s) lidos, 5 componente(s) de runtime/stack</tspan></text>
 <text class="l2" x="64" y="206" font-family="'Cascadia Code', Consolas, 'Courier New', monospace" font-size="17" fill="#E6DED2" xml:space="preserve"><tspan fill="#7DB0DB">  consulta</tspan>  <tspan fill="#C8C5C0">casando versões com o OSV</tspan></text>

@@ -9,9 +9,14 @@ A CLI avisa quando sai uma versão nova (veja [docs/usar.md](docs/usar.md#atuali
 
 ## [Não lançado]
 
+### Adicionado
+
+- Publicado no npm como `carcara-security`: `npx carcara-security`. Instalado com
+  `npm install -g carcara-security`, os comandos são `carcara-security` e `carcara`.
+
 ### Mudado
 
-- Forma recomendada de rodar sem npm: `npx -y https://github.com/Luis-lhgdf/carcara-security/releases/latest/download/carcara.tgz`. O `npx github:` chama o Git para baixar e
+- Antes do npm, a forma recomendada era `npx -y https://github.com/Luis-lhgdf/carcara-security/releases/latest/download/carcara.tgz`. O `npx github:` chama o Git para baixar e
   executar código, e alguns antivírus (Kaspersky, por comportamento) barram essa sequência. Cada release
   publicada ganha o `carcara.tgz` automaticamente (`.github/workflows/release.yml`).
 
