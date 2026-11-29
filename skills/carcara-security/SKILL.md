@@ -55,7 +55,7 @@ ela quer. Se o pedido já vier claro ("cheque as CVEs", "auditoria completa da p
    | Opção | Descrição |
    |---|---|
    | Checar as bibliotecas (Recomendado) | Falhas conhecidas nas libs e versões desta pasta. Cerca de 1 minuto, só leitura. |
-   | Auditoria completa | Bibliotecas + código + checklist de 202 itens (login, upload, pagamentos, servidor, backup, LGPD). Demora mais. |
+   | Auditoria completa | Bibliotecas + código + checklist de 202 itens (login, upload, pagamentos, servidor, backup, LGPD). Demora mais; dá para acompanhar numa tela. |
    | Analisar uma stack | Sem pasta: você descreve, ex. "Laravel 10.48, PHP 8.2, MySQL 8". |
    | Entender como funciona | O que eu leio, de onde vêm as falhas, como priorizo e o que não faço. |
 
@@ -97,10 +97,12 @@ ela quer. Se o pedido já vier claro ("cheque as CVEs", "auditoria completa da p
    ```bash
    node "<diretório deste skill>/../../cli/carcara.mjs" cves "<pasta>" --json
    ```
-   Se não existir, use a versão publicada e fixada: `npx -y carcara-security cves "<pasta>" --json`.
+   Se esse arquivo não existir (skill instalada sozinha, o caso mais comum), use direto a versão
+   publicada, sem listar pastas para procurar: `npx -y carcara-security cves "<pasta>" --json`.
    Para stack descrita: `... cves --stack "Laravel 10.48.2, PHP 8.2.10" --json`.
-   Para a pessoa acompanhar no navegador enquanto você trabalha, acrescente `--tela`: abre uma
-   página local com as etapas, o log e os achados aparecendo (ofereça na primeira vez).
+   Para a pessoa acompanhar no navegador, acrescente `--tela` (só nesta verificação simples):
+   abre uma página local com as etapas, o log e os achados aparecendo. Na **auditoria completa**
+   não use `--tela`: use a tela da auditoria (passo 5), que fica aberta até você terminar.
    A CLI grava eventos em `<pasta>/.carcara/eventos.jsonl` (a pessoa pode acompanhar com
    `npx carcara-security monitor`) e um relatório Markdown em `<pasta>/.carcara/relatorios/`.
 
@@ -114,7 +116,16 @@ ela quer. Se o pedido já vier claro ("cheque as CVEs", "auditoria completa da p
    que não estão no OSV: pesquise na **fonte oficial**, com link e data de hoje (regra 6 do
    AGENTS.md). Versões vagas ("Laravel 10"): peça a versão exata ou leia o lockfile.
 
-5. **Auditoria completa (se pedida).** Siga as etapas 1 a 7 do `AGENTS.md`: cenário e perfil de
+5. **Auditoria completa (se pedida).** Se a pessoa quiser acompanhar numa tela (ofereça), abra
+   **antes** do passo 2, em segundo plano (no Claude Code, `run_in_background`), porque esse
+   comando só termina quando a auditoria acaba:
+   ```bash
+   npx -y carcara-security acompanhar "<pasta>"
+   ```
+   Ele imprime a URL e abre o navegador. A tela mostra o passo 2 (bibliotecas) e depois tudo o
+   que você registrar com o comando `evento` (veja "Eventos" abaixo), até o evento de fim.
+
+   Siga as etapas 1 a 7 do `AGENTS.md`: cenário e perfil de
    contexto → inventário (já feito no passo 2) → nível ASVS → checklists na ordem do
    `checklist/INDICE.md` → relatório no modelo `relatorios/MODELO.md` → correções P0/P1/P2.
    Grave o relatório completo em `<pasta>/.carcara/relatorios/<AAAA-MM-DD>-auditoria.md`.
@@ -123,17 +134,26 @@ ela quer. Se o pedido já vier claro ("cheque as CVEs", "auditoria completa da p
    as regras: Nuclei só passivo por padrão; ativo e Strix exigem URL de staging e autorização
    registrada no relatório.
 
-## Eventos (para o monitor)
+## Eventos (para a tela e o monitor)
 
-Se fizer etapas além da CLI (checklist, análise de código), registre o progresso acrescentando
-linhas JSON em `<pasta>/.carcara/eventos.jsonl`, por exemplo:
+Na auditoria completa, registre o seu progresso com o comando `evento` (ele grava em
+`<pasta>/.carcara/eventos.jsonl`, que a tela e o monitor leem). Um por tema do checklist e um por
+achado, sem exagero:
 
-```json
-{"ts":"2026-12-01T14:05:00Z","execucao":"<mesmo id da execução da CLI>","agente":"codigo","tipo":"achado","prioridade":"P1","titulo":"SQL montado com concatenação em app/Repo.php:42","id":"SEC-BD-02","correcao":"usar consulta parametrizada","fonte":"checklist"}
+```bash
+npx -y carcara-security evento "<pasta>" --mensagem "tema autenticacao: 14 itens · 12 OK · 1 FALHA · 1 N/A"
+npx -y carcara-security evento "<pasta>" --tipo achado --prioridade P1 --id SEC-AUT-07 --titulo "Login sem limite de tentativas em app/api/login/route.ts:12" --correcao "limitar por IP e por conta"
 ```
 
-Tipos: `inicio`, `progresso`, `achado`, `aviso`, `pedido_autorizacao`, `fim`. Agentes: `inventario`,
-`cves`, `codigo`, `pentest`, `relatorio`. Nunca coloque segredo ou dado pessoal num evento.
+Ao terminar (relatório gravado), registre o fim. **Sem ele a tela fica "em andamento"**:
+
+```bash
+npx -y carcara-security evento "<pasta>" --tipo fim --mensagem "auditoria concluída" --relatorio "<caminho do relatório>"
+```
+
+Opções: `--tipo` (`progresso` padrão, `achado`, `aviso`, `fim`), `--prioridade` P0/P1/P2, `--id`,
+`--titulo`, `--correcao`, `--mensagem`, `--relatorio`, `--agente` (`checklist` padrão, `codigo`).
+Nunca coloque segredo ou dado pessoal num evento: ele aparece na tela.
 
 ## Formato da resposta final
 

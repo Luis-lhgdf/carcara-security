@@ -4,9 +4,10 @@
 
 import { iniciarServidorLocal, abrirNavegador, pagina } from '../lib/servidor-local.mjs';
 import { mascoteSvg } from './tela.mjs';
+import { lerEventos } from '../lib/eventos.mjs';
 
 const CSS = `
-.etapas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--fio);border:1px solid var(--fio);border-radius:12px;overflow:hidden}
+.etapas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px;background:var(--fio);border:1px solid var(--fio);border-radius:12px;overflow:hidden}
 .etapa{background:var(--tela);padding:14px 16px}.etapa b{display:flex;align-items:center;gap:8px;font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--apagado)}
 .etapa b i{width:9px;height:9px;border:1px solid var(--fio);display:inline-block}.etapa small{display:block;color:var(--apagado);font-size:12.5px;margin-top:4px}
 .etapa.ativa b{color:var(--tinta)}.etapa.ativa b i{background:var(--laranja);border-color:var(--laranja)}.etapa.feita b{color:var(--tinta2)}.etapa.feita b i{background:var(--tinta2);border-color:var(--tinta2)}
@@ -23,17 +24,19 @@ const CSS = `
 .lista td.m{font-family:var(--mono);font-size:12.5px}.lista .corr{color:var(--verde);font-family:var(--mono);white-space:nowrap}
 .alerta{border:1px solid #5a4a1a;background:#1d1708;color:var(--amarelo);border-radius:10px;padding:12px 14px;font-size:14px}
 .rodape{color:var(--apagado);font-size:13px}.rodape code{color:var(--tinta2);font-family:var(--mono);font-size:12.5px;word-break:break-all}
-@media (max-width:760px){.grade{grid-template-columns:1fr}.etapas{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:760px){.grade{grid-template-columns:1fr}.etapas{grid-auto-flow:row;grid-template-columns:repeat(2,1fr)}}
+.lista .ori{color:var(--apagado);font:11.5px var(--mono)}
 @media (prefers-reduced-motion:reduce){.barra i{transition:none}}`;
 
-const CORPO = (projeto) => `
-<div class="wrap">
-  <div class="topo"><div class="disco">${mascoteSvg()}</div><div><h1>Análise de vulnerabilidades</h1><p class="sub" id="sub">${projeto} · em andamento</p></div></div>
+const CORPO = (projeto, completa = false) => `
+<div class="wrap" data-modo="${completa ? 'completa' : 'simples'}">
+  <div class="topo"><div class="disco">${mascoteSvg()}</div><div><h1>${completa ? 'Auditoria de segurança' : 'Análise de vulnerabilidades'}</h1><p class="sub" id="sub">${projeto} · em andamento</p></div></div>
   <div class="barra" aria-hidden="true"><i id="progresso"></i></div>
   <div class="etapas" id="etapas">
     <div class="etapa" data-e="inventario"><b><i></i>Inventário</b><small>versões exatas do projeto</small></div>
     <div class="etapa" data-e="consulta"><b><i></i>Consulta</b><small>OSV, endoflife.date</small></div>
     <div class="etapa" data-e="prioridade"><b><i></i>Prioridade</b><small>CISA KEV e EPSS</small></div>
+    ${completa ? '<div class="etapa" data-e="checklist"><b><i></i>Checklist</b><small>202 itens e o código, pela IA</small></div>' : ''}
     <div class="etapa" data-e="relatorio"><b><i></i>Relatório</b><small>fora do Git</small></div>
   </div>
   <div id="alerta"></div>
@@ -50,18 +53,22 @@ const CORPO = (projeto) => `
 </div>`;
 
 const SCRIPT = `
-const ORDEM=['inventario','consulta','prioridade','relatorio'];let atual=-1,n=0,t0=null,tUltimo=null;const fila=[];let tocando=false;
+const COMPLETA=document.querySelector('.wrap').dataset.modo==='completa';
+const ORDEM=COMPLETA?['inventario','consulta','prioridade','checklist','relatorio']:['inventario','consulta','prioridade','relatorio'];const vistos=new Map();let atual=-1,n=0,t0=null,tUltimo=null;const fila=[];let tocando=false;
 const el=id=>document.getElementById(id);
-function etapaDo(ev){if(ev.agente==='inventario')return 'inventario';if(ev.agente==='relatorio')return 'relatorio';if(/KEV|EPSS/.test(ev.mensagem||''))return 'prioridade';return 'consulta'}
-function marcar(e){const i=ORDEM.indexOf(e);if(i<atual)return;atual=i;document.querySelectorAll('.etapa').forEach(d=>{const k=ORDEM.indexOf(d.dataset.e);d.classList.toggle('ativa',k===i);d.classList.toggle('feita',k<i)});el('progresso').style.width=Math.min(95,(i+1)*22+Math.min(n,10))+'%'}
+function etapaDo(ev){if(ev.agente==='inventario')return 'inventario';if(ev.agente==='relatorio')return COMPLETA&&ev.escopo!=='auditoria'?'prioridade':'relatorio';if(ev.escopo==='auditoria'||ev.agente==='checklist'||ev.agente==='codigo')return 'checklist';if(/KEV|EPSS/.test(ev.mensagem||''))return 'prioridade';return 'consulta'}
+function marcar(e){const i=ORDEM.indexOf(e);if(i<atual)return;atual=i;document.querySelectorAll('.etapa').forEach(d=>{const k=ORDEM.indexOf(d.dataset.e);d.classList.toggle('ativa',k===i);d.classList.toggle('feita',k<i)});el('progresso').style.width=Math.min(95,(i+1)*(88/ORDEM.length)+Math.min(n,10))+'%'}
+function achadoAoVivo(ev){const k=(ev.id||'')+'|'+(ev.titulo||'');if(vistos.has(k))return;vistos.set(k,ev);const todos=[...vistos.values()];const c={P0:0,P1:0,P2:0};todos.forEach(a=>{if(c[a.prioridade]!==undefined)c[a.prioridade]++});
+ ['P0','P1','P2'].forEach((p,i)=>el('n'+i).textContent=c[p]);const tot=c.P0+c.P1+c.P2;el('total').textContent=tot;['P0','P1','P2'].forEach((p,i)=>el('d'+i).style.width=(tot?c[p]/tot*100:0)+'%');
+ const ord={P0:0,P1:1,P2:2};el('lista').hidden=false;el('linhas').innerHTML='';for(const a of todos.sort((x,y)=>ord[x.prioridade]-ord[y.prioridade]).slice(0,40)){const tr=document.createElement('tr');tr.innerHTML='<td><span class="'+a.prioridade+'" style="font:600 11px var(--mono);padding:2px 6px;border:1px solid">'+a.prioridade+'</span></td><td class="m"></td><td></td><td class="corr"></td>';tr.children[1].textContent=a.id||'';const o=document.createElement('div');o.className='ori';o.textContent=a.escopo==='auditoria'?'checklist / código':'bibliotecas';tr.children[1].appendChild(o);tr.children[2].textContent=a.titulo||'';tr.children[3].textContent=a.correcao?'→ '+a.correcao:'';el('linhas').appendChild(tr)}}
 function enfileirar(item){fila.push(item);if(!tocando)tocar()}
 function tocar(){const item=fila.shift();if(!item){tocando=false;return}tocando=true;item.ev?linha(item.ev):fim(item.resumo);setTimeout(tocar,item.ev?180:0)}
-function linha(ev){if(ev.tipo==='achado')return;n++;const ts=Date.parse(ev.ts);if(t0===null)t0=ts;tUltimo=ts;const p=document.createElement('p');const s=((ts-t0)/1000).toFixed(3).replace('.',',')+' s';const aviso=ev.tipo==='aviso';const bases=/OSV|KEV|EPSS|endoflife/.test(ev.mensagem||'');p.innerHTML='<span class="t">'+s+'</span><span class="'+(aviso?'aviso':bases?'bases':'')+'"></span>';p.lastChild.textContent=(aviso?'aviso: ':'')+(ev.mensagem||ev.tipo);el('log').appendChild(p);el('log').scrollTop=1e9;marcar(etapaDo(ev))}
+function linha(ev){if(ev.tipo==='achado'){if(COMPLETA){achadoAoVivo(ev);marcar(etapaDo(ev))}return}n++;const ts=Date.parse(ev.ts);if(t0===null)t0=ts;tUltimo=ts;const p=document.createElement('p');const s=((ts-t0)/1000).toFixed(3).replace('.',',')+' s';const aviso=ev.tipo==='aviso';const bases=/OSV|KEV|EPSS|endoflife/.test(ev.mensagem||'');p.innerHTML='<span class="t">'+s+'</span><span class="'+(aviso?'aviso':bases?'bases':'')+'"></span>';p.lastChild.textContent=(aviso?'aviso: ':'')+(ev.mensagem||ev.tipo);el('log').appendChild(p);el('log').scrollTop=1e9;marcar(etapaDo(ev))}
 function contar(alvo){const t=performance.now();const passo=a=>{const k=Math.min(1,(a-t)/900);['P0','P1','P2'].forEach((p,i)=>el('n'+i).textContent=Math.round(alvo[p]*k));const tot=alvo.P0+alvo.P1+alvo.P2;el('total').textContent=Math.round(tot*k);['P0','P1','P2'].forEach((p,i)=>el('d'+i).style.width=(tot?alvo[p]/tot*100*k:0)+'%');if(k<1)requestAnimationFrame(passo)};requestAnimationFrame(passo)}
 function fim(r){marcar('relatorio');el('progresso').style.width='100%';document.querySelectorAll('.etapa').forEach(d=>{d.classList.remove('ativa');d.classList.add('feita')});
- el('sub').textContent=r.projeto+' · concluída em '+(((tUltimo||0)-(t0||0))/1000).toFixed(1).replace('.',',')+' s';contar(r.contagem);
+ const seg=((tUltimo||0)-(t0||0))/1000;el('sub').textContent=r.projeto+' · concluída em '+(seg>90?Math.round(seg/60)+' min':seg.toFixed(1).replace('.',',')+' s');if(!COMPLETA)contar(r.contagem);
  if(r.semPacotes){el('alerta').innerHTML='<div class="alerta">Nenhuma biblioteca foi lida neste projeto: os números não cobrem as dependências. Liste as bibliotecas com versão (requirements.txt, package-lock.json…) ou rode com --stack "pacote 1.2.3".</div>'}
- if(r.achados.length){el('lista').hidden=false;el('linhas').innerHTML='';for(const a of r.achados){const tr=document.createElement('tr');tr.innerHTML='<td><span class="'+a.prioridade+'" style="font:600 11px var(--mono);padding:2px 6px;border:1px solid">'+a.prioridade+'</span></td><td class="m"></td><td></td><td class="corr"></td>';tr.children[1].textContent=a.componente;tr.children[2].textContent=a.titulo;tr.children[3].textContent=a.correcao?'→ '+a.correcao:'';el('linhas').appendChild(tr)}}
+ if(!COMPLETA&&r.achados.length){el('lista').hidden=false;el('linhas').innerHTML='';for(const a of r.achados){const tr=document.createElement('tr');tr.innerHTML='<td><span class="'+a.prioridade+'" style="font:600 11px var(--mono);padding:2px 6px;border:1px solid">'+a.prioridade+'</span></td><td class="m"></td><td></td><td class="corr"></td>';tr.children[1].textContent=a.componente;tr.children[2].textContent=a.titulo;tr.children[3].textContent=a.correcao?'→ '+a.correcao:'';el('linhas').appendChild(tr)}}
  el('rodape').innerHTML='Relatório completo: <code></code>'+(r.atualizacao?' · <a href="'+r.atualizacao.link+'">Carcará '+r.atualizacao.versao+' disponível</a>':'')+'<br>Pode fechar esta aba.';el('rodape').querySelector('code').textContent=r.relatorio;
  api('/recebido',{method:'POST'}).catch(()=>{})}
 const fonte=new EventSource('/eventos?chave='+CHAVE);
@@ -111,7 +118,7 @@ export async function abrirTelaAnalise({ projeto }) {
       srv.transmitir({ tipo: 'fim', resumo });
     },
     async aguardar() {
-      const limite = new Promise((r) => setTimeout(r, 5 * 60e3));
+      const limite = new Promise((r) => setTimeout(r, 5 * 60e3).unref());
       const ninguem = new Promise((r) => {
         const t = setInterval(() => {
           if (srv.clientes() === 0) {
@@ -119,8 +126,87 @@ export async function abrirTelaAnalise({ projeto }) {
             r();
           }
         }, 20e3);
+        t.unref(); // não segura o processo depois que a tela fecha
       });
       await Promise.race([confirmado, limite, ninguem]);
+      await new Promise((r) => setTimeout(r, 300));
+      await srv.fechar();
+    },
+  };
+}
+
+/**
+ * Tela da auditoria completa (`carcara-security acompanhar`): em vez de receber os eventos da
+ * própria execução, acompanha o arquivo .carcara/eventos.jsonl do projeto, onde escrevem a CLI
+ * (bibliotecas) e a IA (checklist e código, pelo comando `evento`). Termina quando chega o evento
+ * de fim da auditoria ({agente: "relatorio", tipo: "fim", escopo: "auditoria"}).
+ *
+ * Roda em segundo plano enquanto o agente trabalha. Fecha quando a página confirma o resultado,
+ * quando ninguém está com ela aberta por 3 min, ou depois de 3 h no máximo.
+ */
+export async function abrirTelaAuditoria({ arquivo, projeto, intervaloMs = 400 }) {
+  const historico = [];
+  let resumoFinal = null;
+  let confirmar;
+  const confirmado = new Promise((r) => (confirmar = r));
+  const achados = new Map();
+  let relatorio = null;
+
+  const srv = await iniciarServidorLocal({
+    'GET /': (req, res) => {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(pagina({ titulo: `Carcará · auditoria · ${projeto}`, corpo: `<style>${CSS}</style>${CORPO(projeto, true)}`, script: SCRIPT }));
+    },
+    'GET /eventos': (req, res, ctx) => {
+      ctx.sse(res);
+      for (const d of historico) res.write(`data: ${JSON.stringify(d)}\n\n`);
+      if (resumoFinal) res.write(`data: ${JSON.stringify({ tipo: 'fim', resumo: resumoFinal })}\n\n`);
+    },
+    'POST /recebido': (req, res, ctx) => {
+      ctx.json(res, { ok: true });
+      confirmar();
+    },
+  });
+
+  // só o que for escrito daqui em diante: rodadas antigas do mesmo projeto não entram
+  let { posicao } = lerEventos(arquivo, 0);
+  const ler = () => {
+    const r = lerEventos(arquivo, posicao);
+    posicao = r.posicao;
+    for (const ev of r.eventos) {
+      const d = { tipo: 'evento', ev: { ts: ev.ts, agente: ev.agente, tipo: ev.tipo, mensagem: ev.mensagem, escopo: ev.escopo, prioridade: ev.prioridade, titulo: ev.titulo, id: ev.id, correcao: ev.correcao } };
+      historico.push(d);
+      srv.transmitir(d);
+      if (ev.tipo === 'achado' && ev.prioridade) achados.set(`${ev.id || ''}|${ev.titulo || ''}`, ev);
+      if (ev.relatorio) relatorio = ev.relatorio;
+      if (ev.agente === 'relatorio' && ev.tipo === 'fim' && ev.escopo === 'auditoria' && !resumoFinal) {
+        const contagem = { P0: 0, P1: 0, P2: 0 };
+        for (const a of achados.values()) if (contagem[a.prioridade] !== undefined) contagem[a.prioridade]++;
+        resumoFinal = { projeto, contagem, semPacotes: false, relatorio: relatorio || '(veja a conversa com o agente)', achados: [] };
+        srv.transmitir({ tipo: 'fim', resumo: resumoFinal });
+      }
+    }
+  };
+  const relogio = setInterval(ler, intervaloMs);
+  abrirNavegador(srv.url);
+
+  return {
+    url: srv.url,
+    async aguardar() {
+      const limite = new Promise((r) => setTimeout(r, 3 * 3600e3).unref());
+      let semNinguem = 0;
+      const abandonada = new Promise((r) => {
+        const t = setInterval(() => {
+          semNinguem = srv.clientes() === 0 ? semNinguem + 1 : 0;
+          if (semNinguem >= 9) {
+            clearInterval(t);
+            r();
+          }
+        }, 20e3);
+        t.unref(); // não segura o processo depois que a tela fecha
+      });
+      await Promise.race([confirmado, limite, abandonada]);
+      clearInterval(relogio);
       await new Promise((r) => setTimeout(r, 300));
       await srv.fechar();
     },

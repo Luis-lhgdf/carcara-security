@@ -9,6 +9,24 @@ A CLI avisa quando sai uma versão nova (veja [docs/usar.md](docs/usar.md#atuali
 
 ## [Não lançado]
 
+## [0.2.1] - 2026-11-29
+
+### Adicionado
+
+- Tela da **auditoria completa**: `npx carcara-security acompanhar [pasta]` abre uma página que
+  segue `.carcara/eventos.jsonl` e mostra as bibliotecas, a etapa "Checklist" com cada tema e os
+  achados da IA entrando ao vivo, até o fim da auditoria. Antes, a tela fechava ao terminar as
+  bibliotecas e o resto ficava só no chat.
+- `npx carcara-security evento [pasta] --tipo achado --prioridade P1 --titulo … --correcao …`: a IA
+  registra o progresso da auditoria sem montar JSON à mão.
+- A skill abre essa tela na auditoria completa (se a pessoa quiser) e registra os passos.
+
+### Corrigido
+
+- `cves --tela` podia deixar o processo vivo por até 5 min depois de terminar (temporizadores e
+  conexões keep-alive do navegador seguravam o servidor local).
+- A skill instalada sozinha não tenta mais listar a pasta da CLI local antes de usar o npx.
+
 ## [0.2.0] - 2026-11-29
 
 ### Adicionado
@@ -91,7 +109,8 @@ Primeira versão pública.
 - Aviso de versão nova na tela inicial, no fim da análise e no `--json` (campo `atualizacao`).
 - Uso sem npm: `npx github:Luis-lhgdf/carcara-security`.
 
-[Não lançado]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.0...HEAD
+[Não lançado]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Luis-lhgdf/carcara-security/releases/tag/v0.1.1

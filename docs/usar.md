@@ -95,6 +95,11 @@ npx carcara-security cves --tela
 
 A página roda só no seu computador (`127.0.0.1`, com uma chave aleatória na URL) e fecha sozinha.
 
+Na **auditoria completa** pela skill (bibliotecas, código e checklist de 202 itens), a tela fica
+aberta até a IA terminar: a skill abre `npx carcara-security acompanhar` em segundo plano, e a
+página mostra as bibliotecas, depois cada tema do checklist e cada achado da IA, até o relatório
+final. A IA registra esses passos com `npx carcara-security evento` (veja `--help`).
+
 ## Varreduras agendadas
 
 Para não depender de lembrar de rodar:

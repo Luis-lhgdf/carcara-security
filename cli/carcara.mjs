@@ -13,7 +13,8 @@ import { listarArquivos, encontrarLockfiles } from '../agentes/cves/lockfiles.mj
 import { abrirMonitor } from './monitor.mjs';
 import { cor, corPrioridade, mascote, lado, cortar } from './tela.mjs';
 import { verificarVersaoNova } from '../lib/atualizacao.mjs';
-import { abrirTelaAnalise } from './tela-analise.mjs';
+import { abrirTelaAnalise, abrirTelaAuditoria } from './tela-analise.mjs';
+import { arquivoEventos, pastaCarcara, TIPOS } from '../lib/eventos.mjs';
 import { abrirTelaVarreduras } from './tela-varreduras.mjs';
 import { rodarVarreduras } from '../lib/varreduras.mjs';
 
@@ -29,6 +30,9 @@ ${cor.negrito('Uso')}
   npx carcara-security cves --stack "Laravel 10.48.2, PHP 8.2, MySQL 8"
   npx carcara-security monitor [pasta]     acompanha os agentes em tempo real
   npx carcara-security varredura           varreduras agendadas: escolha projetos e horário numa tela
+  npx carcara-security acompanhar [pasta]  tela da auditoria completa (a IA escreve com o comando evento)
+  npx carcara-security evento [pasta] --tipo achado --prioridade P1 --titulo "…" --correcao "…" --id SEC-X
+                                           registra um passo da auditoria feita pela IA (para a tela)
   npx carcara-security auditoria [pasta]   CVEs + orientação para a auditoria completa
   npx carcara-security pentest             (v0.4) só em staging e com autorização
   Instalado (npm install -g carcara-security), é só "carcara-security" no lugar de "npx carcara-security".
@@ -286,7 +290,48 @@ function comandoPentest() {
   );
 }
 
+/** `evento [pasta] --chave valor…`: a IA registra o progresso da auditoria completa. */
+function comandoEvento(argv) {
+  const dados = {};
+  const pos = [];
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) {
+      const [k, v] = a.includes('=') ? [a.slice(2, a.indexOf('=')), a.slice(a.indexOf('=') + 1)] : [a.slice(2), argv[++i]];
+      if (!['agente', 'tipo', 'mensagem', 'prioridade', 'titulo', 'correcao', 'id', 'relatorio'].includes(k)) throw new Error(`evento: opção desconhecida --${k}`);
+      dados[k] = String(v ?? '').slice(0, 500);
+    } else pos.push(a);
+  }
+  const tipo = dados.tipo || 'progresso';
+  if (!TIPOS.includes(tipo)) throw new Error(`evento: --tipo aceita ${TIPOS.join(', ')}`);
+  if (dados.prioridade && !['P0', 'P1', 'P2'].includes(dados.prioridade.toUpperCase())) throw new Error('evento: --prioridade aceita P0, P1 ou P2');
+  if (dados.prioridade) dados.prioridade = dados.prioridade.toUpperCase();
+  const raiz = resolverPasta(pos[0]);
+  pastaCarcara(raiz);
+  const agente = dados.agente || (tipo === 'fim' ? 'relatorio' : 'checklist');
+  delete dados.agente;
+  delete dados.tipo;
+  const ev = { ts: new Date().toISOString(), execucao: 'auditoria', agente, tipo, escopo: 'auditoria', fonte: 'ia', ...dados };
+  fs.appendFileSync(arquivoEventos(raiz), JSON.stringify(ev) + '\n');
+}
+
+async function comandoAcompanhar(op) {
+  const raiz = resolverPasta(op._[1]);
+  pastaCarcara(raiz);
+  const tela = await abrirTelaAuditoria({ arquivo: arquivoEventos(raiz), projeto: path.basename(raiz) });
+  process.stdout.write(`Tela da auditoria: ${tela.url}\n`);
+  await tela.aguardar();
+}
+
 async function main() {
+  if (process.argv[2] === 'evento') {
+    try {
+      return comandoEvento(process.argv.slice(3));
+    } catch (e) {
+      process.stderr.write(cor.vermelho(`erro: ${e.message}\n`));
+      process.exit(64);
+    }
+  }
   let op;
   try {
     op = analisarArgs(process.argv.slice(2));
@@ -305,6 +350,8 @@ async function main() {
       return comandoAuditoria(op);
     case 'monitor':
       return abrirMonitor(resolverPasta(op._[1]));
+    case 'acompanhar':
+      return comandoAcompanhar(op);
     case 'varredura':
     case 'varreduras':
       return comandoVarredura(op);

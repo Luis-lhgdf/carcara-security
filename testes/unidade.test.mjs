@@ -250,3 +250,34 @@ test('varreduras: configuração, frequência, diferença e avisos', async () =>
   assert.equal(v.crontabCom(cron, null, null), '0 1 * * * backup\n');
   assert.match(v.scriptNotificacaoWindows({ titulo: 'a<b', texto: "it's" }, 'C:\r.md'), /a&lt;b.*it&apos;&apos;s|a&lt;b/);
 });
+
+test('auditoria completa: comando evento e tela que espera o fim', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { abrirTelaAuditoria } = await import('../cli/tela-analise.mjs');
+  const raiz = pastaTemp();
+  const cli = fileURLToPath(new URL('../cli/carcara.mjs', import.meta.url));
+  const evento = (...a) => spawnSync(process.execPath, [cli, 'evento', raiz, ...a], { encoding: 'utf8' });
+
+  assert.equal(evento('--tipo', 'achado', '--prioridade', 'p1', '--id', 'SEC-AUT-07', '--titulo', 'Login sem limite').status, 0);
+  assert.equal(evento('--tipo', 'invalido').status, 64);
+  assert.equal(evento('--senha', 'x').status, 64);
+  const [ev] = lerEventos(path.join(raiz, '.carcara', 'eventos.jsonl')).eventos;
+  assert.equal(ev.prioridade, 'P1');
+  assert.equal(ev.escopo, 'auditoria');
+  assert.equal(ev.agente, 'checklist');
+
+  process.env.CARCARA_SEM_NAVEGADOR = '1';
+  const tela = await abrirTelaAuditoria({ arquivo: path.join(raiz, '.carcara', 'eventos.jsonl'), projeto: 'teste', intervaloMs: 50 });
+  const resposta = await fetch(tela.url.replace('/?', '/eventos?'));
+  const leitor = resposta.body.getReader();
+  evento('--tipo', 'achado', '--prioridade', 'P0', '--id', 'X', '--titulo', 'novo');
+  evento('--tipo', 'fim', '--relatorio', 'r.md');
+  let texto = '';
+  while (!texto.includes('"tipo":"fim"')) texto += new TextDecoder().decode((await leitor.read()).value);
+  assert.doesNotMatch(texto, /SEC-AUT-07/); // só o que veio depois de abrir
+  assert.match(texto, /"contagem":\{"P0":1,"P1":0,"P2":0\}/);
+  assert.match(texto, /"relatorio":"r\.md"/);
+  await leitor.cancel();
+  await fetch(tela.url.replace('/?', '/recebido?'), { method: 'POST' });
+  await tela.aguardar();
+});
