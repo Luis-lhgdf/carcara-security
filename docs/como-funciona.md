@@ -32,7 +32,7 @@ execução, consulta as bases públicas na hora.
 
 O que **muda só com uma versão nova do Carcará**: o checklist `SEC-*`, as regras de prioridade e os
 formatos de arquivo que ele sabe ler. Para não depender de lembrar de rodar, use as
-[varreduras agendadas](usar.md#varreduras-agendadas) (no seu computador) ou o
+[verificações agendadas](usar.md#agendar-verificações) (no seu computador) ou o
 [workflow do GitHub](usar.md#github-ci) (no CI).
 
 ## Como decide

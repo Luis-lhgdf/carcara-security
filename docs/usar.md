@@ -85,7 +85,7 @@ jobs:
 | **[1] Completo** (Enter) | Tudo: bibliotecas, código, checklist de 202 itens e o pentest do site. Pergunta se há um site no ar, se ele é seu e o ambiente, e abre o seu Claude Code ou Codex com o pedido pronto. Sem IA, roda o que não precisa dela e mostra o pedido para colar |
 | **[2] Bibliotecas** | Falhas conhecidas nas versões das bibliotecas, sem IA |
 | **[3] Pentest** | O site no ar visto de fora ([detalhes](#pentest)) |
-| **[4] Varreduras** | Verificações automáticas ([detalhes](#varreduras-agendadas)) |
+| **[4] Agendar** | Verificações automáticas: bibliotecas e, se quiser, o pentest do site ([detalhes](#agendar-verificações)) |
 | **[5] Configurações** | Tela ligada ou não, aviso de versão nova e ferramentas: o que está instalado e um botão para instalar (pede confirmação) |
 
 ### Ferramentas que aumentam a cobertura
@@ -185,20 +185,26 @@ app: isso é a auditoria completa.
 
 Pelo agente: `npx -y carcara-security pentest <url> --sou-responsavel --ambiente producao|staging|local --json`.
 
-## Varreduras agendadas
+## Agendar verificações
 
-Para não depender de lembrar de rodar:
+Para não depender de lembrar de rodar (opção **[4] Agendar** do menu):
 
 ```bash
-npx carcara-security varredura
+npx carcara-security agendar
 ```
 
 Abre uma tela no navegador, só no seu computador, onde você:
 
 - marca os projetos (ela já lista as pastas vizinhas que parecem projeto) ou adiciona outra pasta;
+- escolhe **o que verificar** em cada um:
+  - **Bibliotecas**: falhas conhecidas nas versões, sem IA;
+  - **Bibliotecas + pentest do site**: informe o endereço do site, o ambiente e confirme que ele é seu
+    (ou que você tem autorização por escrito). No agendamento o pentest é **sempre passivo**: teste
+    ativo precisa de alguém olhando;
+  - **Completo com IA**: ainda não é agendável, porque rodaria a IA sem ninguém olhando;
 - escolhe a frequência de cada um (todo dia, toda semana, todo mês) e o horário;
 - escolhe quando avisar: só quando aparecer um P0 ou P1 novo, ou a cada verificação;
-- clica em **Ativar varreduras**, ou em **Verificar agora** para ver o resultado na hora.
+- clica em **Ativar agendamento**, ou em **Verificar agora** para ver o resultado na hora.
 
 Ao ativar, o Carcará registra **uma** tarefa no sistema: no Windows, a "Carcara Security" no
 Agendador de Tarefas (se o computador estiver desligado no horário, roda quando ligar); no macOS e
@@ -206,8 +212,7 @@ no Linux, uma linha no `crontab`. A tarefa roda `carcara-security varredura --ro
 os projetos do dia, grava o relatório em `.carcara/relatorios` de cada um e mostra uma notificação
 quando há algo novo. **Desativar**, na mesma tela, remove a tarefa.
 
-A verificação agendada é a simples: bibliotecas e versões, sem IA e sem gastar tokens. A
-configuração fica em `~/.carcara/varreduras.json` e o histórico em `~/.carcara/historico/`, fora
+Nada no agendamento usa IA ou gasta tokens. A configuração fica em `~/.carcara/varreduras.json` e o histórico em `~/.carcara/historico/`, fora
 dos projetos. Pelo npx, a tarefa usa a versão fixa com que você ativou; para atualizar, abra a tela
 de novo e salve.
 
@@ -241,7 +246,7 @@ npx carcara-security cves --stack "Django 4.2.1, PostgreSQL 15"
 npx carcara-security cves --falhar-em P1            # código 2 se houver P0 ou P1 (use no CI)
 npx carcara-security tela desligar                  # a análise para de abrir o navegador
 npx carcara-security monitor                        # acompanha os agentes em outro terminal
-npx carcara-security varredura                      # varreduras agendadas (tela no navegador)
+npx carcara-security agendar                        # agendar verificações (tela no navegador)
 ```
 
 No Claude Code, com o plugin instalado: `/carcara-security audite este projeto`.

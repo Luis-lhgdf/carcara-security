@@ -51,7 +51,7 @@ bibliotecas, código e checklist de 202 itens.
 | **Codex, Cursor e outros** | `npx skills add Luis-lhgdf/carcara-security` e peça "rode o carcará" |
 | **GitHub** | [workflow pronto](docs/usar.md#github-ci) que falha o CI quando aparece um P0 |
 | **Pentest** | `npx carcara-security pentest https://seusite`: o site no ar visto de fora (HTTPS, cabeçalhos, cookies, CORS, arquivos expostos). Só leitura por padrão ([como](docs/usar.md#pentest)) |
-| **Agendado** | `npx carcara-security varredura`: escolha projetos e horário numa tela; o sistema roda sozinho e avisa quando aparece falha nova ([como](docs/usar.md#varreduras-agendadas)) |
+| **Agendar** | `npx carcara-security agendar`: escolha projetos, o que verificar (bibliotecas, pentest do site) e o horário numa tela; o sistema roda sozinho e avisa quando aparece falha nova ([como](docs/usar.md#agendar-verificações)) |
 
 Comandos completos em [docs/usar.md](docs/usar.md).
 

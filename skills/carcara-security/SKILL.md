@@ -57,7 +57,7 @@ ela quer. Se o pedido já vier claro ("cheque as CVEs", "auditoria completa da p
    | Completo (Recomendado) | Tudo: bibliotecas, código, checklist de 202 itens (login, upload, pagamentos, servidor, backup, LGPD) e pentest do site, se houver. Demora mais. |
    | Bibliotecas | Só as falhas conhecidas nas libs e versões desta pasta. Cerca de 1 minuto, sem mexer em nada. |
    | Pentest do site | O site no ar visto de fora, como um atacante veria. Só leitura; pede para confirmar que o site é seu. |
-   | Outros | Varreduras agendadas, configurações, analisar uma stack descrita, ou entender como o Carcará funciona. |
+   | Outros | Agendar verificações, configurações, analisar uma stack descrita, ou entender como o Carcará funciona. |
 
    Diga numa linha que a análise abre uma tela no navegador para acompanhar (dá para desligar).
    Sem essa ferramenta (Codex, Cursor e outros), mostre as mesmas opções numeradas de 1 a 4 e
@@ -65,15 +65,15 @@ ela quer. Se o pedido já vier claro ("cheque as CVEs", "auditoria completa da p
 
 3. Siga a escolha: 1 (Completo) → passos 2 a 5, perguntando antes se há um site no ar para o
    pentest (passo 6, dentro da auditoria); 2 (Bibliotecas) → passo 2; 3 → passo 6 (pentest);
-   4 (Outros) → pergunte o que a pessoa quer: varreduras agendadas e configurações são telas que
-   ela abre no terminal (`npx carcara-security varredura`, `npx carcara-security configuracoes`:
+   4 (Outros) → pergunte o que a pessoa quer: agendamento e configurações são telas que
+   ela abre no terminal (`npx carcara-security agendar`, `npx carcara-security configuracoes`:
    não rode por ela, porque registram tarefa no sistema ou instalam ferramentas); stack descrita →
    `cves --stack`; como funciona → explique em poucas linhas (camadas determinística e
    explicativa, fontes, P0/P1/P2, regras invioláveis) e ofereça as opções de novo.
 
 4. No fim de uma verificação, diga em uma linha que dá para deixar isso automático:
-   `npx carcara-security varredura` abre uma tela local para escolher projetos, frequência e
-   horário; o sistema roda sozinho e avisa quando aparece falha nova. Não rode esse comando por
+   `npx carcara-security agendar` abre uma tela local para escolher projetos, o que verificar
+   (bibliotecas, pentest do site), frequência e horário; o sistema roda sozinho e avisa quando aparece falha nova. Não rode esse comando por
    conta própria: ele registra uma tarefa no sistema, e quem decide é a pessoa, na tela.
 
 ## Onde estão os arquivos

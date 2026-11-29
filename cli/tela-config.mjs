@@ -42,8 +42,8 @@ const CORPO = `
     <section class="secao"><h2>Ferramentas</h2><p>Tudo funciona sem elas. Instaladas, aumentam a cobertura. Instalar pede a sua confirmação e usa o gerenciador de pacotes do sistema.</p>
       <div id="ferramentas"></div>
     </section>
-    <section class="secao"><h2>Varreduras agendadas</h2><p>Verificações automáticas: escolha projetos, frequência e horário. O sistema roda sozinho e avisa quando aparece falha nova.</p>
-      <button class="btn prim" type="button" id="varreduras">Abrir varreduras agendadas</button>
+    <section class="secao"><h2>Agendar verificações</h2><p>Verificações automáticas: escolha os projetos, o que verificar em cada um, a frequência e o horário. O sistema roda sozinho e avisa quando aparece falha nova.</p>
+      <button class="btn prim" type="button" id="varreduras">Abrir agendamento</button>
     </section>
   </div>
   <p class="rodape" id="rodape"></p>

@@ -36,7 +36,7 @@ ${cor.negrito('Uso')}
   npx carcara-security auditoria [pasta]   completo: bibliotecas, código, checklist e pentest, com a sua IA
   npx carcara-security cves [pasta]        bibliotecas: falhas conhecidas nas versões (sem IA)
   npx carcara-security pentest <url>       pentest: o site no ar visto de fora, só leitura por padrão
-  npx carcara-security varredura           varreduras agendadas: projetos, frequência e horário
+  npx carcara-security agendar             agendar verificações: projetos, o que verificar, frequência e horário
   npx carcara-security configuracoes       configurações: tela, aviso de versão e ferramentas
 
 ${cor.negrito('Outros comandos')}
@@ -227,7 +227,7 @@ async function telaInicial(op) {
   const info = [
     '',
     cor.laranja(cor.negrito('CARCARÁ')) + cor.cinza(` ${VERSAO}`),
-    cor.cinza('bibliotecas · código · pentest · varreduras'),
+    cor.cinza('bibliotecas · código · pentest · agendamento'),
     '',
     `${cor.cinza('projeto')}  ${cor.negrito(path.basename(raiz))} ${cor.cinza('(' + resumoProjeto(raiz) + ')')}`,
     `${cor.cinza('IA')}       ${ia ? cor.verde(ia.rotulo) : cor.amarelo('nenhuma (bibliotecas e pentest funcionam sem IA)')}`,
@@ -240,7 +240,7 @@ async function telaInicial(op) {
     ['1', 'Completo', 'tudo: bibliotecas, código, checklist e pentest do site, com a sua IA (Enter)'],
     ['2', 'Bibliotecas', 'falhas conhecidas nas bibliotecas e versões (sem IA)'],
     ['3', 'Pentest', 'o site no ar visto de fora, só leitura'],
-    ['4', 'Varreduras', 'verificações automáticas: projetos, frequência e horário'],
+    ['4', 'Agendar', 'verificações automáticas: projetos, o que verificar, frequência e horário'],
     ['5', 'Configurações', 'tela, aviso de versão e ferramentas'],
   ];
   for (const [k, t, d] of opcoes) process.stdout.write(`  ${cor.laranja('[' + k + ']')} ${t.padEnd(15)} ${cor.cinza(d)}\n`);
@@ -374,7 +374,7 @@ async function comandoConfiguracoes() {
   const tela = await abrirTelaConfig({
     versao: VERSAO,
     abrirVarreduras: async () => {
-      varreduras ??= await abrirTelaVarreduras({ analisar: analisarEmSilencio, cli: fileURLToPath(import.meta.url), versao: VERSAO, pastaAtual: process.cwd() });
+      varreduras ??= await abrirTelaVarreduras({ analisar: analisarEmSilencio, pentestar: pentestEmSilencio, cli: fileURLToPath(import.meta.url), versao: VERSAO, pastaAtual: process.cwd() });
       return varreduras.url;
     },
   });
@@ -394,17 +394,27 @@ async function analisarEmSilencio(raiz) {
   return { contagem: resultado.contagem, achados: resultado.achados, relatorio, semPacotes: Boolean(resultado.inventario?.semPacotes) };
 }
 
+/** Pentest passivo de um site agendado, sem saída no terminal. A confirmação foi dada ao agendar. */
+async function pentestEmSilencio(site, pasta) {
+  const registro = criarRegistro(pasta);
+  const analisarVersoes = async (stack) => (await executarCves({ stack, registro: { emitir: () => {} }, usarOsvScanner: false })).achados;
+  const resultado = await executarPentest({ alvo: validarAlvo(site.url), modo: 'passivo', ambiente: site.ambiente, registro, analisarVersoes });
+  const autorizacao = `confirmado pela pessoa ao agendar, em ${site.confirmadoEm}; verificação agendada (sempre passiva)`;
+  const relatorio = gravarRelatorioPentest(pasta, montarRelatorioPentest({ resultado, autorizacao, versao: VERSAO }), site.host);
+  return { contagem: resultado.contagem, achados: resultado.achados, relatorio };
+}
+
 async function comandoVarredura(op) {
   if (op.rodar) {
     // chamado pela tarefa do sistema: roda os projetos que estão no dia e avisa
-    const feitas = await rodarVarreduras({ analisar: analisarEmSilencio });
+    const feitas = await rodarVarreduras({ analisar: analisarEmSilencio, pentestar: pentestEmSilencio });
     for (const f of feitas) process.stdout.write(`${f.nome}: ${f.erro ? 'erro: ' + f.erro : `P0 ${f.contagem.P0} · P1 ${f.contagem.P1} · P2 ${f.contagem.P2}`}\n`);
     if (!feitas.length) process.stdout.write('nenhum projeto no dia\n');
     return;
   }
-  const tela = await abrirTelaVarreduras({ analisar: analisarEmSilencio, cli: fileURLToPath(import.meta.url), versao: VERSAO, pastaAtual: op._[1] ? resolverPasta(op._[1]) : process.cwd() });
+  const tela = await abrirTelaVarreduras({ analisar: analisarEmSilencio, pentestar: pentestEmSilencio, cli: fileURLToPath(import.meta.url), versao: VERSAO, pastaAtual: op._[1] ? resolverPasta(op._[1]) : process.cwd() });
   process.stdout.write(`
-  ${cor.laranja(cor.negrito('Carcará · varreduras agendadas'))}
+  ${cor.laranja(cor.negrito('Carcará · agendar verificações'))}
   Tela aberta no navegador: ${tela.url}
   ${cor.cinza('Só no seu computador. Feche com Ctrl+C (ou ela fecha sozinha depois de 15 min parada).')}
 
@@ -683,6 +693,8 @@ async function main() {
       return comandoConfiguracoes(op);
     case 'acompanhar':
       return comandoAcompanhar(op);
+    case 'agendar':
+    case 'agenda':
     case 'varredura':
     case 'varreduras':
       return comandoVarredura(op);
