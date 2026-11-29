@@ -1,9 +1,10 @@
 {
-  "name": "carcara",
+  "name": "carcara-security",
   "version": "0.1.0",
   "description": "Ferramenta agêntica de segurança: CVEs das libs, análise de código e pentest, com a IA que você já tem.",
   "type": "module",
   "bin": {
+    "carcara-security": "cli/carcara.mjs",
     "carcara": "cli/carcara.mjs"
   },
   "files": [
@@ -39,7 +40,7 @@
     "type": "git",
     "url": "git+https://github.com/Luis-lhgdf/carcara-security.git"
   },
-  "homepage": "https://github.com/Luis-lhgdf/carcara-security#readme",
+  "homepage": "https://luisfonseca.com.br/carcara-security",
   "bugs": "https://github.com/Luis-lhgdf/carcara-security/issues",
   "license": "MIT",
   "author": "Luis Gomes"
