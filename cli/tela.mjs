@@ -105,3 +105,12 @@ export function cortar(t, n) {
   t = String(t ?? '');
   return t.length > n ? t.slice(0, Math.max(0, n - 1)) + '…' : t;
 }
+
+/** O mascote como SVG (para as telas no navegador). */
+export function mascoteSvg() {
+  let rects = '';
+  PIXELS.forEach((linha, y) => [...linha].forEach((ch, x) => {
+    if (PALETA[ch]) rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${PALETA[ch]}"/>`;
+  }));
+  return `<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+}

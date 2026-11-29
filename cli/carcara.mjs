@@ -13,6 +13,7 @@ import { listarArquivos, encontrarLockfiles } from '../agentes/cves/lockfiles.mj
 import { abrirMonitor } from './monitor.mjs';
 import { cor, corPrioridade, mascote, lado, cortar } from './tela.mjs';
 import { verificarVersaoNova } from '../lib/atualizacao.mjs';
+import { abrirTelaAnalise } from './tela-analise.mjs';
 
 const RAIZ_PACOTE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VERSAO = JSON.parse(fs.readFileSync(path.join(RAIZ_PACOTE, 'package.json'), 'utf8')).version;
@@ -31,6 +32,7 @@ ${cor.negrito('Uso')}
 
 ${cor.negrito('Opções de cves')}
   --stack "<descrição>"             analisa uma stack descrita, sem pasta
+  --tela                            abre uma tela no navegador com a análise acontecendo
   --json                            imprime o resultado em JSON (para a skill e CI)
   --falhar-em P0|P1|P2              sai com código 2 se houver achado nessa prioridade ou mais grave
   --sem-osv-scanner                 ignora o osv-scanner instalado e usa a API do OSV
@@ -43,6 +45,7 @@ function analisarArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') op.json = true;
+    else if (a === '--tela') op.tela = true;
     else if (a === '--sem-osv-scanner') op.semOsvScanner = true;
     else if (a === '--stack') op.stack = argv[++i];
     else if (a.startsWith('--stack=')) op.stack = a.slice(8);
@@ -83,13 +86,20 @@ async function comandoCves(op, { silencioso = false } = {}) {
   // consulta em paralelo com a análise: não atrasa nada
   const versaoNova = silencioso ? Promise.resolve(null) : verificarVersaoNova(VERSAO);
 
+  const nomeProjeto = op.stack && !pasta ? 'stack descrita' : path.basename(raizSaida);
+  const tela = op.tela && !silencioso ? await abrirTelaAnalise({ projeto: nomeProjeto }) : null;
+  if (tela) {
+    process.stderr.write(cor.cinza(`\n  Tela da análise: ${tela.url}\n`));
+    await tela.esperarConexao();
+  }
+
   const registro = criarRegistro(raizSaida, {
-    aoEmitir: humano
-      ? (ev) => {
-          if (ev.tipo === 'progresso' || ev.tipo === 'inicio') process.stderr.write(cor.cinza(`  · ${ev.agente}: ${ev.mensagem}\n`));
-          else if (ev.tipo === 'aviso') process.stderr.write(cor.amarelo(`  ! ${ev.mensagem}\n`));
-        }
-      : undefined,
+    aoEmitir: (ev) => {
+      tela?.evento(ev);
+      if (!humano) return;
+      if (ev.tipo === 'progresso' || ev.tipo === 'inicio') process.stderr.write(cor.cinza(`  · ${ev.agente}: ${ev.mensagem}\n`));
+      else if (ev.tipo === 'aviso') process.stderr.write(cor.amarelo(`  ! ${ev.mensagem}\n`));
+    },
   });
 
   if (humano) process.stderr.write(cor.laranja(cor.negrito('\n Carcará · CVEs das libs\n\n')));
@@ -97,7 +107,7 @@ async function comandoCves(op, { silencioso = false } = {}) {
   const resultado = await executarCves({ raiz: raizAnalise, stack: op.stack, registro, usarOsvScanner: !op.semOsvScanner });
 
   registro.emitir('relatorio', 'inicio', { mensagem: 'montando relatório' });
-  const projeto = op.stack && !pasta ? 'stack descrita' : path.basename(raizSaida);
+  const projeto = nomeProjeto;
   const md = montarRelatorio({ projeto, resultado, ia, versao: VERSAO });
   const arq = gravarRelatorio(raizSaida, md);
   registro.emitir('relatorio', 'fim', { mensagem: 'relatório pronto', relatorio: arq });
@@ -128,6 +138,23 @@ async function comandoCves(op, { silencioso = false } = {}) {
   if (op.falharEm) {
     const ordem = { P0: 0, P1: 1, P2: 2 };
     if (resultado.achados.some((a) => ordem[a.prioridade] <= ordem[op.falharEm])) process.exitCode = 2;
+  }
+  if (tela) {
+    tela.concluir({
+      projeto,
+      contagem: resultado.contagem,
+      semPacotes: !!resultado.inventario?.semPacotes,
+      relatorio: arq,
+      atualizacao: await versaoNova,
+      achados: resultado.achados.slice(0, 12).map((a) => ({
+        prioridade: a.prioridade,
+        componente: a.pacote ? `${a.pacote} ${a.versao}` : a.titulo.split(' está ')[0],
+        titulo: a.pacote ? a.titulo : a.motivo || a.titulo,
+        correcao: a.corrigida || (a.correcao || '').replace(/^migrar para um ciclo suportado: /, 'migrar para '),
+      })),
+    });
+    if (humano) process.stderr.write(cor.cinza('  A tela fica aberta até você ver o resultado.\n'));
+    await tela.aguardar();
   }
   return resultado;
 }
