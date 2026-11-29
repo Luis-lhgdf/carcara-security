@@ -1,0 +1,292 @@
+{
+  "geradoEm": "2026-11-29",
+  "versao": "0.1.0",
+  "fonte": "osv-api",
+  "projeto": {
+    "nome": "meu-saas",
+    "descricao": "SaaS em Next.js com login, banco, pagamento e deploy automático",
+    "arquivos": [
+      {
+        "caminho": "package.json",
+        "nota": "pede Node 18 ou mais novo"
+      },
+      {
+        "caminho": "package-lock.json",
+        "nota": "next 14.1.0, next-auth 4.24.4, jsonwebtoken 8.5.1, axios 1.6.0…"
+      },
+      {
+        "caminho": ".nvmrc",
+        "nota": "Node 18"
+      },
+      {
+        "caminho": "Dockerfile",
+        "nota": "FROM node:18-alpine"
+      },
+      {
+        "caminho": ".github/workflows/deploy.yml",
+        "nota": "actions/checkout@v4"
+      }
+    ]
+  },
+  "eventos": [
+    {
+      "ms": 0,
+      "agente": "inventario",
+      "tipo": "inicio",
+      "mensagem": "lendo C:\\projetos\\meu-saas"
+    },
+    {
+      "ms": 21,
+      "agente": "inventario",
+      "tipo": "progresso",
+      "mensagem": "1 lockfile(s), 7 pacote(s) lidos, 5 componente(s) de runtime/stack"
+    },
+    {
+      "ms": 21,
+      "agente": "inventario",
+      "tipo": "fim",
+      "mensagem": "inventário pronto"
+    },
+    {
+      "ms": 21,
+      "agente": "cves",
+      "tipo": "inicio",
+      "mensagem": "casando versões com o OSV"
+    },
+    {
+      "ms": 50,
+      "agente": "cves",
+      "tipo": "aviso",
+      "mensagem": "osv-scanner não instalado: usando leitores próprios + API do OSV (cobertura menor). Instale: https://google.github.io/osv-scanner/installation/"
+    },
+    {
+      "ms": 766,
+      "agente": "cves",
+      "tipo": "progresso",
+      "mensagem": "consultados 7/7 pacotes no OSV"
+    },
+    {
+      "ms": 766,
+      "agente": "cves",
+      "tipo": "progresso",
+      "mensagem": "baixando detalhes de 79 avisos"
+    },
+    {
+      "ms": 1080,
+      "agente": "cves",
+      "tipo": "progresso",
+      "mensagem": "79 vulnerabilidade(s) casada(s); consultando CISA KEV e EPSS"
+    },
+    {
+      "ms": 1109,
+      "agente": "cves",
+      "tipo": "progresso",
+      "mensagem": "verificando fim de suporte de 2 componente(s)"
+    },
+    {
+      "ms": 1119,
+      "agente": "cves",
+      "tipo": "aviso",
+      "mensagem": "2 Action(s) fixada(s) por tag em vez de SHA (actions/checkout@v4, actions/setup-node@v4); tag pode ser movida por quem controla o repositório da Action"
+    },
+    {
+      "ms": 1136,
+      "agente": "cves",
+      "tipo": "fim",
+      "mensagem": "81 achado(s): 1 P0, 36 P1, 44 P2"
+    },
+    {
+      "ms": 1137,
+      "agente": "relatorio",
+      "tipo": "inicio",
+      "mensagem": "montando relatório"
+    },
+    {
+      "ms": 1144,
+      "agente": "relatorio",
+      "tipo": "fim",
+      "mensagem": "relatório pronto"
+    }
+  ],
+  "contagem": {
+    "P0": 1,
+    "P1": 36,
+    "P2": 44
+  },
+  "achados": [
+    {
+      "prioridade": "P0",
+      "id": "CVE-2025-29927",
+      "componente": "next",
+      "versao": "14.1.0",
+      "correcao": "atualizar para 14.2.25",
+      "titulo": "Authorization Bypass in Next.js Middleware",
+      "motivo": "crítica com EPSS 75.3%",
+      "onde": "package-lock.json",
+      "kev": null,
+      "epss": 75.3
+    },
+    {
+      "prioridade": "P1",
+      "id": "CVE-2024-46982",
+      "componente": "next",
+      "versao": "14.1.0",
+      "correcao": "atualizar para 14.2.10",
+      "titulo": "Next.js Cache Poisoning",
+      "motivo": "severidade alta",
+      "onde": "package-lock.json",
+      "kev": null,
+      "epss": 6.7
+    },
+    {
+      "prioridade": "P1",
+      "id": "CVE-2024-34351",
+      "componente": "next",
+      "versao": "14.1.0",
+      "correcao": "atualizar para 14.1.1",
+      "titulo": "Next.js Server-Side Request Forgery in Server Actions",
+      "motivo": "severidade alta",
+      "onde": "package-lock.json",
+      "kev": null,
+      "epss": 5.9
+    },
+    {
+      "prioridade": "P1",
+      "id": "CVE-2024-51479",
+      "componente": "next",
+      "versao": "14.1.0",
+      "correcao": "atualizar para 14.2.15",
+      "titulo": "Next.js authorization bypass vulnerability",
+      "motivo": "severidade alta",
+      "onde": "package-lock.json",
+      "kev": null,
+      "epss": 4.2
+    },
+    {
+      "prioridade": "P1",
+      "id": "CVE-2026-25639",
+      "componente": "axios",
+      "versao": "1.6.0",
+      "correcao": "atualizar para 1.13.5",
+      "titulo": "Axios is Vulnerable to Denial of Service via __proto__ Key in mergeConfig",
+      "motivo": "severidade alta",
+      "onde": "package-lock.json",
+      "kev": null,
+      "epss": 2.1
+    },
+    {
+      "prioridade": "P1",
+      "id": "CVE-2026-75604",
+      "componente": "next",
+      "versao": "14.1.0",
+      "correcao": "atualizar para 15.5.24",
+      "titulo": "Next.js: Unauthenticated Remote Code Execution on windows-hosted servers",
+      "motivo": "severidade critica",
+      "onde": "package-lock.json",
+      "kev": null,
+      "epss": 2.1
+    },
+    {
+      "prioridade": "P1",
+      "id": "CVE-2026-44578",
+      "componente": "next",
+      "versao": "14.1.0",
+      "correcao": "atualizar para 15.5.16",
+      "titulo": "Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades",
+      "motivo": "severidade alta",
+      "onde": "package-lock.json",
+      "kev": null,
+      "epss": 1.9
+    },
+    {
+      "prioridade": "P1",
+      "id": "CVE-2026-48779",
+      "componente": "ws",
+      "versao": "8.16.0",
+      "correcao": "atualizar para 8.21.0",
+      "titulo": "ws: Memory exhaustion DoS from tiny fragments and data chunks",
+      "motivo": "severidade alta",
+      "onde": "package-lock.json",
+      "kev": null,
+      "epss": 1.7
+    },
+    {
+      "prioridade": "P1",
+      "id": "CVE-2024-37890",
+      "componente": "ws",
+      "versao": "8.16.0",
+      "correcao": "atualizar para 8.17.1",
+      "titulo": "ws affected by a DoS when handling a request with many HTTP headers",
+      "motivo": "severidade alta",
+      "onde": "package-lock.json",
+      "kev": null,
+      "epss": 1.6
+    },
+    {
+      "prioridade": "P1",
+      "id": "CVE-2025-58754",
+      "componente": "axios",
+      "versao": "1.6.0",
+      "correcao": "atualizar para 1.12.0",
+      "titulo": "Axios is vulnerable to DoS attack through lack of data size check",
+      "motivo": "severidade alta",
+      "onde": "package-lock.json",
+      "kev": null,
+      "epss": 1.4
+    },
+    {
+      "prioridade": "P1",
+      "id": "CVE-2026-42033",
+      "componente": "axios",
+      "versao": "1.6.0",
+      "correcao": "atualizar para 1.15.1",
+      "titulo": "Axios: Prototype Pollution Gadgets - Response Tampering, Data Exfiltration, and Request Hijacking",
+      "motivo": "severidade alta",
+      "onde": "package-lock.json",
+      "kev": null,
+      "epss": 1.2
+    },
+    {
+      "prioridade": "P1",
+      "id": "CVE-2026-44495",
+      "componente": "axios",
+      "versao": "1.6.0",
+      "correcao": "atualizar para 1.15.2",
+      "titulo": "axios Vulnerable to Credential Theft and Response Hijacking via Prototype Pollution Gadget in Config Merge",
+      "motivo": "severidade alta",
+      "onde": "package-lock.json",
+      "kev": null,
+      "epss": 1
+    }
+  ],
+  "fimDeSuporte": [
+    {
+      "prioridade": "P1",
+      "id": "EOL-nodejs-18",
+      "componente": "node 18 está fora de suporte desde 2025-04-30",
+      "versao": null,
+      "correcao": "migrar para um ciclo suportado: 26 LTS (última 26.13.1)",
+      "titulo": "node 18 está fora de suporte desde 2025-04-30",
+      "motivo": "fora de suporte: novas falhas não recebem correção",
+      "onde": ".nvmrc",
+      "kev": null,
+      "epss": null
+    },
+    {
+      "prioridade": "P1",
+      "id": "EOL-nextjs-14",
+      "componente": "next 14.1.0 está fora de suporte desde 2025-10-26",
+      "versao": null,
+      "correcao": "migrar para um ciclo suportado: 16 LTS (última 16.4.6)",
+      "titulo": "next 14.1.0 está fora de suporte desde 2025-10-26",
+      "motivo": "fora de suporte: novas falhas não recebem correção",
+      "onde": "package-lock.json",
+      "kev": null,
+      "epss": null
+    }
+  ],
+  "avisos": [
+    "osv-scanner não instalado: usando leitores próprios + API do OSV (cobertura menor). Instale: https://google.github.io/osv-scanner/installation/",
+    "2 Action(s) fixada(s) por tag em vez de SHA (actions/checkout@v4, actions/setup-node@v4); tag pode ser movida por quem controla o repositório da Action"
+  ]
+}
