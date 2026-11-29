@@ -44,7 +44,7 @@ test('lockfiles: yarn clássico e berry', () => {
 
 test('lockfiles: composer, requirements, toml, gemfile', () => {
   assert.deepEqual(lerComposerLock(JSON.stringify({ packages: [{ name: 'laravel/framework', version: 'v10.1.0' }, { name: 'x/y', version: 'dev-main' }] })), [{ nome: 'laravel/framework', versao: '10.1.0', dev: false }]);
-  assert.deepEqual(lerRequirements('Django==3.2.0\nrequests[socks] == 2.0.1 ; python_version>"3"\nflask>=2\n# c\n'), [{ nome: 'django', versao: '3.2.0' }, { nome: 'requests', versao: '2.0.1' }]);
+  assert.deepEqual([...lerRequirements('Django==3.2.0\nrequests[socks] == 2.0.1 ; python_version>"3"\nflask>=2\n# c\n')], [{ nome: 'django', versao: '3.2.0' }, { nome: 'requests', versao: '2.0.1' }]);
   assert.deepEqual(lerTomlPackages('[[package]]\nname = "serde"\nversion = "1.0.1"\n\n[[package]]\nname = "rand"\nversion = "0.8.0"\n'), [{ nome: 'serde', versao: '1.0.1' }, { nome: 'rand', versao: '0.8.0' }]);
   assert.deepEqual(lerGemfileLock('GEM\n  remote: https://rubygems.org/\n  specs:\n    rails (7.0.1)\n      actionpack (= 7.0.1)\n    nokogiri (1.13.0-x86_64-linux)\n\nPLATFORMS\n'), [{ nome: 'rails', versao: '7.0.1' }, { nome: 'nokogiri', versao: '1.13.0' }]);
 });
@@ -154,4 +154,50 @@ test('CHANGELOG tem a entrada da versão do package.json', () => {
   const changelog = fs.readFileSync(path.join(raiz, 'CHANGELOG.md'), 'utf8');
   const titulos = changelog.split(/\r?\n/).filter((l) => l.startsWith('## ['));
   assert.ok(titulos.some((l) => l.startsWith(`## [${version}]`)), `falta "## [${version}]" no CHANGELOG`);
+});
+
+test('leitores novos: pnpm, Pipfile.lock, go.sum, pom.xml, gradle, NuGet, csproj, pyproject', async () => {
+  const L = await import('../agentes/cves/lockfiles.mjs');
+  assert.deepEqual(L.lerPnpmLock("lockfileVersion: '6.0'\n\npackages:\n\n  /express@4.17.1:\n    resolution: {}\n\n  /@nestjs/core@10.0.0(rxjs@7.8.1):\n    resolution: {}\n").map((p) => p.nome + '@' + p.versao), ['express@4.17.1', '@nestjs/core@10.0.0']);
+  assert.deepEqual(L.lerPnpmLock('packages:\n  /lodash/4.17.15:\n    x: 1\n').map((p) => p.versao), ['4.17.15']);
+  assert.deepEqual(L.lerPipfileLock(JSON.stringify({ default: { Celery: { version: '==5.0.0' } }, develop: { pytest: { version: '==6.0.0' } } })), [
+    { nome: 'celery', versao: '5.0.0', dev: false },
+    { nome: 'pytest', versao: '6.0.0', dev: true },
+  ]);
+  assert.deepEqual(L.lerGoSum('github.com/gin-gonic/gin v1.7.0 h1:a=\ngithub.com/gin-gonic/gin v1.7.0/go.mod h1:b=\n'), [{ nome: 'github.com/gin-gonic/gin', versao: '1.7.0' }]);
+  const pom = L.lerPomXml('<project><properties><log4j.version>2.14.1</log4j.version></properties><dependencies><dependency><groupId>org.apache.logging.log4j</groupId><artifactId>log4j-core</artifactId><version>${log4j.version}</version></dependency><dependency><groupId>a</groupId><artifactId>b</artifactId><version>${fora}</version></dependency></dependencies></project>');
+  assert.deepEqual([...pom], [{ nome: 'org.apache.logging.log4j:log4j-core', versao: '2.14.1' }]);
+  assert.equal(pom.semVersaoExata.length, 1);
+  assert.deepEqual(L.lerGradle("implementation 'org.springframework:spring-web:5.3.0'\nimplementation(\"com.x:y:1.2\")"), [
+    { nome: 'org.springframework:spring-web', versao: '5.3.0' },
+    { nome: 'com.x:y', versao: '1.2' },
+  ]);
+  assert.deepEqual(L.lerNugetLock(JSON.stringify({ dependencies: { 'net6.0': { 'Newtonsoft.Json': { resolved: '12.0.1' } } } })), [{ nome: 'Newtonsoft.Json', versao: '12.0.1' }]);
+  assert.deepEqual(L.lerCsproj('<PackageReference Include="Serilog" Version="2.10.0" />'), [{ nome: 'Serilog', versao: '2.10.0' }]);
+  const py = L.lerPyproject('[project]\ndependencies = ["pandas==1.3.0", "httpx>=0.20"]\n');
+  assert.deepEqual([...py], [{ nome: 'pandas', versao: '1.3.0' }]);
+  assert.deepEqual(py.semVersaoExata, ['httpx>=0.20']);
+  const req = L.lerRequirements('Django==3.2.0\nflask>=1.0 # web\n-r base.txt\n');
+  assert.deepEqual(req.map((p) => p.nome), ['django']);
+  assert.deepEqual(req.semVersaoExata, ['flask>=1.0']);
+});
+
+test('manifesto só conta onde não há lockfile do mesmo ecossistema na pasta', async () => {
+  const { encontrarLockfiles } = await import('../agentes/cves/lockfiles.mjs');
+  const r = encontrarLockfiles('.', ['ml/pyproject.toml', 'ml/poetry.lock', 'etl/pyproject.toml', 'gw/go.mod', 'gw/go.sum']);
+  assert.deepEqual(r.map((l) => l.caminho).sort(), ['etl/pyproject.toml', 'gw/go.sum', 'ml/poetry.lock']);
+});
+
+test('--stack: ecossistemas prováveis de uma biblioteca citada pelo nome', async () => {
+  const { ecossistemasProvaveis, codigoSemManifesto } = await import('../agentes/cves/index.mjs');
+  assert.deepEqual(ecossistemasProvaveis('pypi:Pillow'), [{ nome: 'Pillow', ecossistema: 'PyPI' }]);
+  assert.equal(ecossistemasProvaveis('org.apache.logging.log4j:log4j-core')[0].ecossistema, 'Maven');
+  assert.equal(ecossistemasProvaveis('laravel/framework')[0].ecossistema, 'Packagist');
+  assert.equal(ecossistemasProvaveis('github.com/gin-gonic/gin')[0].ecossistema, 'Go');
+  assert.equal(ecossistemasProvaveis('@nestjs/core')[0].ecossistema, 'npm');
+  assert.deepEqual(ecossistemasProvaveis('Pillow').map((e) => e.ecossistema), ['PyPI', 'npm', 'RubyGems', 'crates.io']);
+  const avisos = codigoSemManifesto(['scripts/a.py', 'api/b.py', 'api/requirements.txt', 'web/package.json'], [{ caminho: 'api/requirements.txt', ecossistema: 'PyPI' }]);
+  assert.equal(avisos.length, 2);
+  assert.match(avisos[0], /1 arquivo\(s\) Python .* em scripts/);
+  assert.match(avisos[1], /web\/package\.json sem lockfile/);
 });

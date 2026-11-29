@@ -116,7 +116,10 @@ async function comandoCves(op, { silencioso = false } = {}) {
       process.stdout.write(`  ${corPrioridade[a.prioridade](a.prioridade)} ${cortar(`${a.id}  ${titulo}  ${cor.verde(corr)}`, largura + 20)}\n`);
     }
     if (achados.length > 15) process.stdout.write(cor.cinza(`  … e mais ${achados.length - 15}\n`));
-    if (!achados.length) process.stdout.write(cor.verde('  Nenhuma vulnerabilidade conhecida nas versões encontradas.\n'));
+    if (resultado.inventario?.semPacotes) {
+      process.stdout.write(cor.amarelo('  Atenção: nenhuma biblioteca foi lida neste projeto. Os números acima não cobrem as dependências.\n'));
+      process.stdout.write(cor.cinza('  Liste as bibliotecas com versão (requirements.txt, package-lock.json…) ou use --stack "pacote 1.2.3".\n'));
+    } else if (!achados.length) process.stdout.write(cor.verde('  Nenhuma vulnerabilidade conhecida nas versões encontradas.\n'));
     process.stdout.write(`\n  Relatório: ${arq}\n`);
     if (!ia) process.stdout.write(cor.cinza('  Sem IA detectada: relatório sem camada explicativa.\n'));
     process.stdout.write('\n' + avisoDeVersao(await versaoNova));
