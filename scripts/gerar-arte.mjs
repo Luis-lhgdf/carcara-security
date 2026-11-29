@@ -64,7 +64,7 @@ const avatar = svg(
   `<defs><clipPath id="d"><circle cx="128" cy="128" r="128"/></clipPath></defs><circle cx="128" cy="128" r="128" fill="${CEU}"/><g clip-path="url(#d)">${pixels(-8, 20, 12)}</g>`,
 );
 
-// ---------- ícones 12×12 do fluxo (os mesmos da página luisfonseca.com.br/carcara) ----------
+// ---------- ícones 12×12 do fluxo (os mesmos da página luisfonseca.com.br/carcara-security) ----------
 const PALETA_ICONE = { C: CREME, O: LARANJA, K: '#5A5550', S: CEU, D: '#1E1815' };
 const ICONES = {
   arquivo: ['..CCCCCC....', '..C....CC...', '..C....CCC..', '..C......C..', '..C.KKKK.C..', '..C......C..', '..C.KKK..C..', '..C......C..', '..C.KKKK.C..', '..C......C..', '..CCCCCCCC..', '............'],

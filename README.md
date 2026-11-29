@@ -12,7 +12,7 @@
 <h3 align="center">Descubra as falhas que hackers já conhecem no seu projeto.</h3>
 
 <p align="center">
-  <a href="https://luisfonseca.com.br/carcara"><b>Veja funcionando</b></a> ·
+  <a href="https://luisfonseca.com.br/carcara-security"><b>Veja funcionando</b></a> ·
   <a href="#usar-agora"><b>Usar agora</b></a> ·
   <a href="docs/como-funciona.md">Como funciona</a>
 </p>
