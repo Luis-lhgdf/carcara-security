@@ -154,13 +154,27 @@ npx -y carcara-security evento "<pasta>" --mensagem "tema autenticacao: 14 itens
 npx -y carcara-security evento "<pasta>" --tipo achado --prioridade P1 --id SEC-AUT-07 --titulo "Login sem limite de tentativas em app/api/login/route.ts:12" --correcao "limitar por IP e por conta"
 ```
 
-Ao terminar (relatório gravado), registre o fim. **Sem ele a tela fica "em andamento"**:
+**Se dividir o trabalho em subagentes** (frentes em paralelo), a tela mostra um cartão por frente
+com o que cada uma está fazendo. Registre o início de cada frente ao criá-la e peça, no pedido de
+cada subagente, que ele registre o progresso, os achados e o fim **com o mesmo `--frente`**:
+
+```bash
+npx -y carcara-security evento "<pasta>" --frente "autenticação e sessão" --tipo inicio --mensagem "temas autenticacao, sessao"
+npx -y carcara-security evento "<pasta>" --frente "autenticação e sessão" --mensagem "lendo app/auth/service.py"
+npx -y carcara-security evento "<pasta>" --frente "autenticação e sessão" --tipo achado --prioridade P1 --id SEC-AUT-07 --titulo "…" --correcao "…"
+npx -y carcara-security evento "<pasta>" --frente "autenticação e sessão" --tipo fim --mensagem "2 temas · 1 FALHA"
+```
+
+O fim de uma frente só fecha o cartão dela. Sem eventos, a frente não aparece e a tela parece
+parada enquanto os subagentes trabalham.
+
+Ao terminar (relatório gravado), registre o fim da auditoria, sem `--frente`. **Sem ele a tela fica "em andamento"**:
 
 ```bash
 npx -y carcara-security evento "<pasta>" --tipo fim --mensagem "auditoria concluída" --relatorio "<caminho do relatório>"
 ```
 
-Opções: `--tipo` (`progresso` padrão, `achado`, `aviso`, `fim`), `--prioridade` P0/P1/P2, `--id`,
+Opções: `--tipo` (`progresso` padrão, `inicio`, `achado`, `aviso`, `fim`), `--frente`, `--prioridade` P0/P1/P2, `--id`,
 `--titulo`, `--correcao`, `--mensagem`, `--relatorio`, `--agente` (`checklist` padrão, `codigo`).
 Nunca coloque segredo ou dado pessoal num evento: ele aparece na tela.
 

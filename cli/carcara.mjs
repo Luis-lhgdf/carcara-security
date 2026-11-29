@@ -161,6 +161,7 @@ async function comandoCves(op, { silencioso = false } = {}) {
       contagem: resultado.contagem,
       semPacotes: !!resultado.inventario?.semPacotes,
       relatorio: arq,
+      relatorioTexto: md,
       atualizacao: await versaoNova,
       achados: resultado.achados.slice(0, 12).map((a) => ({
         prioridade: a.prioridade,
@@ -201,7 +202,7 @@ async function telaInicial(op) {
   process.stdout.write('\n' + lado(desenho.map((l) => '  ' + l), texto, desenho.length ? 30 : 2) + '\n\n');
   process.stdout.write(avisoDeVersao(await versaoNova));
   const opcoes = [
-    ['1', 'Auditoria completa', 'CVEs + código + checklist'],
+    ['1', 'Auditoria completa', 'CVEs + código + checklist, com a sua IA (Enter)'],
     ['2', 'Só CVEs das libs', 'rápido, funciona sem IA'],
     ['3', 'Pentest', 'só em staging, pede autorização'],
     ['4', 'Abrir monitor', ''],
@@ -209,7 +210,14 @@ async function telaInicial(op) {
   for (const [k, t, d] of opcoes) process.stdout.write(`  ${cor.laranja('[' + k + ']')} ${t.padEnd(20)} ${cor.cinza(d)}\n`);
   process.stdout.write(cor.cinza('\n  [q] sair\n\n'));
 
-  const tecla = await lerTecla();
+  // Enter escolhe a opção 1; tecla que não é opção pergunta de novo (antes, saía sem fazer nada)
+  let tecla = await lerTecla();
+  const ENTER = ['\r', '\n'];
+  while (!['1', '2', '3', '4', 'q', '\u001b', ...ENTER].includes(tecla)) {
+    process.stdout.write(cor.cinza('  Escolha 1, 2, 3 ou 4 (Enter = 1, q = sair)\n'));
+    tecla = await lerTecla();
+  }
+  if (ENTER.includes(tecla)) tecla = '1';
   const opAlvo = { ...op, _: ['cves', raiz] };
   switch (tecla) {
     case '1':
@@ -297,7 +305,8 @@ async function comandoAuditoria(op) {
     ].join('\n') + '\n',
   );
   const outras = agentes.slice(1).map((x, i) => `[${i + 2}] ${x.nome}  `).join('');
-  const k = String(await perguntar(`  ${cor.laranja('[1]')} abrir o ${a.nome}  ${outras}${cor.laranja('[b]')} só bibliotecas (sem IA)  ${cor.cinza('[q] sair')}\n`)).toLowerCase();
+  let k = String(await perguntar(`  ${cor.laranja('[1]')} abrir o ${a.nome} (Enter)  ${outras}${cor.laranja('[b]')} só bibliotecas (sem IA)  ${cor.cinza('[q] sair')}\n`)).toLowerCase();
+  if (k === '\r' || k === '\n') k = '1'; // Enter abre o primeiro agente
   const escolhido = k === '1' ? a : agentes[Number(k) - 1];
   if (k === 'b') return void (await comandoCves(op));
   if (!escolhido) return void process.stdout.write('\n');
@@ -359,7 +368,7 @@ function comandoEvento(argv) {
     const a = argv[i];
     if (a.startsWith('--')) {
       const [k, v] = a.includes('=') ? [a.slice(2, a.indexOf('=')), a.slice(a.indexOf('=') + 1)] : [a.slice(2), argv[++i]];
-      if (!['agente', 'tipo', 'mensagem', 'prioridade', 'titulo', 'correcao', 'id', 'relatorio'].includes(k)) throw new Error(`evento: opção desconhecida --${k}`);
+      if (!['agente', 'tipo', 'mensagem', 'prioridade', 'titulo', 'correcao', 'id', 'relatorio', 'frente'].includes(k)) throw new Error(`evento: opção desconhecida --${k}`);
       dados[k] = String(v ?? '').slice(0, 500);
     } else pos.push(a);
   }
@@ -369,7 +378,8 @@ function comandoEvento(argv) {
   if (dados.prioridade) dados.prioridade = dados.prioridade.toUpperCase();
   const raiz = resolverPasta(pos[0]);
   pastaCarcara(raiz);
-  const agente = dados.agente || (tipo === 'fim' ? 'relatorio' : 'checklist');
+  // o fim sem --frente encerra a auditoria; com --frente, só aquela frente (um subagente)
+  const agente = dados.agente || (tipo === 'fim' && !dados.frente ? 'relatorio' : 'checklist');
   delete dados.agente;
   delete dados.tipo;
   const ev = { ts: new Date().toISOString(), execucao: 'auditoria', agente, tipo, escopo: 'auditoria', fonte: 'ia', ...dados };

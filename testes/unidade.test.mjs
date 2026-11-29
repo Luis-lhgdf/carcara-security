@@ -270,13 +270,16 @@ test('auditoria completa: comando evento e tela que espera o fim', async () => {
   const tela = await abrirTelaAuditoria({ arquivo: path.join(raiz, '.carcara', 'eventos.jsonl'), projeto: 'teste', intervaloMs: 50 });
   const resposta = await fetch(tela.url.replace('/?', '/eventos?'));
   const leitor = resposta.body.getReader();
-  evento('--tipo', 'achado', '--prioridade', 'P0', '--id', 'X', '--titulo', 'novo');
+  evento('--tipo', 'achado', '--prioridade', 'P0', '--id', 'X', '--titulo', 'novo', '--frente', 'auth');
+  evento('--tipo', 'fim', '--frente', 'auth'); // fim de uma frente não encerra a auditoria
   evento('--tipo', 'fim', '--relatorio', 'r.md');
   let texto = '';
-  while (!texto.includes('"tipo":"fim"')) texto += new TextDecoder().decode((await leitor.read()).value);
+  while (!texto.includes('"resumo"')) texto += new TextDecoder().decode((await leitor.read()).value);
   assert.doesNotMatch(texto, /SEC-AUT-07/); // só o que veio depois de abrir
   assert.match(texto, /"contagem":\{"P0":1,"P1":0,"P2":0\}/);
   assert.match(texto, /"relatorio":"r\.md"/);
+  assert.equal(texto.split('"tipo":"fim","resumo"').length - 1, 1);
+  assert.match(texto, /"frente":"auth"/);
   await leitor.cancel();
   await fetch(tela.url.replace('/?', '/recebido?'), { method: 'POST' });
   await tela.aguardar();

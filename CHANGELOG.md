@@ -9,6 +9,25 @@ A CLI avisa quando sai uma versão nova (veja [docs/usar.md](docs/usar.md#atuali
 
 ## [Não lançado]
 
+## [0.2.4] - 2026-11-29
+
+### Mudado
+
+- **Tela redesenhada**, na verificação das bibliotecas e na auditoria completa:
+  - "preparando" com barra em movimento e tempo correndo desde que a página abre, em vez de
+    números zerados parados;
+  - cada etapa ganha ✓ e o tempo que levou quando termina; a que está rodando mostra o tempo
+    correndo;
+  - a contagem de achados sobe a cada achado, em vez de aparecer só no fim;
+  - na auditoria, um cartão por agente (frente) com o que está fazendo, os achados e o tempo, e
+    "3 agentes trabalhando de 5"; abaixo do log, quanto tempo desde a última novidade;
+  - fim claro: "Auditoria concluída" ou "Bibliotecas verificadas", com o resumo e os botões
+    **Ver relatório** (formatado na própria página), **Copiar caminho** e **Baixar .md**.
+- `evento --frente "<nome>"`: cada subagente registra o próprio progresso; o fim de uma frente só
+  fecha o cartão dela. A skill pede isso ao dividir o trabalho.
+- Tela inicial e `auditoria` no terminal: Enter escolhe a opção 1, e tecla inválida pergunta de
+  novo (antes, o menu saía sem fazer nada).
+
 ## [0.2.3] - 2026-11-29
 
 ### Mudado
@@ -144,7 +163,8 @@ Primeira versão pública.
 - Aviso de versão nova na tela inicial, no fim da análise e no `--json` (campo `atualizacao`).
 - Uso sem npm: `npx github:Luis-lhgdf/carcara-security`.
 
-[Não lançado]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.3...HEAD
+[Não lançado]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.4...HEAD
+[0.2.4]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.0...v0.2.1

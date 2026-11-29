@@ -117,7 +117,9 @@ abre. `CARCARA_SEM_TELA=1` também desliga.
 Na **auditoria completa** pela skill (bibliotecas, código e checklist de 202 itens), a tela fica
 aberta até a IA terminar: a skill abre `npx carcara-security acompanhar` em segundo plano, e a
 página mostra as bibliotecas, depois cada tema do checklist e cada achado da IA, até o relatório
-final. A IA registra esses passos com `npx carcara-security evento` (veja `--help`).
+final. A IA registra esses passos com `npx carcara-security evento` (veja `--help`). Quando ela divide
+o trabalho entre vários agentes, a tela mostra um cartão por agente, com o que cada um está fazendo.
+No fim, os botões **Ver relatório**, **Copiar caminho** e **Baixar .md**.
 
 ## Varreduras agendadas
 
