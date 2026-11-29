@@ -85,7 +85,7 @@ export function desenhar(estado, { raiz, largura = 100, altura = 30, quadro = 0,
 
   const reservadas = L.length + 6 + Math.min(estado.avisos.length, 3) + (estado.pedidos.length ? 2 : 0);
   const cabem = Math.max(3, altura - reservadas);
-  if (!estado.achados.length) L.push(cor.cinza(estado.execucao ? '  nenhum achado até agora' : '  esperando eventos… rode `npx carcara cves` ou a skill /carcara em outro terminal'));
+  if (!estado.achados.length) L.push(cor.cinza(estado.execucao ? '  nenhum achado até agora' : '  esperando eventos… rode `npx carcara-security cves` ou a skill /carcara-security em outro terminal'));
   for (const a of estado.achados.slice(0, cabem)) {
     const p = (corPrioridade[a.prioridade] || cor.cinza)(a.prioridade);
     const corr = a.correcao ? cor.verde(' → ' + a.correcao) : '';

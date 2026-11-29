@@ -21,8 +21,8 @@ qualquer arquivo.
 
 ```text
 /plugin marketplace add Luis-lhgdf/carcara-security
-/plugin install carcara@carcara
-/carcara
+/plugin install carcara-security@carcara-security
+/carcara-security
 ```
 
 O último comando roda na pasta do projeto: a IA lista as falhas, explica cada uma e propõe a correção.
@@ -33,11 +33,11 @@ Prefere skill a plugin? Também funciona no Claude Code:
 npx skills add Luis-lhgdf/carcara-security -g -a claude-code
 ```
 
-A skill fica em `~/.claude/skills/carcara`, vale para todos os projetos, e o comando é o mesmo:
-`/carcara` (abra uma sessão nova do Claude Code para ela aparecer). Sem o `-a claude-code`, o
+A skill fica em `~/.claude/skills/carcara-security`, vale para todos os projetos, e o comando é o mesmo:
+`/carcara-security` (abra uma sessão nova do Claude Code para ela aparecer). Sem o `-a claude-code`, o
 instalador pergunta os agentes e o Claude Code vem desmarcado: a skill vai para `.agents/skills`,
 que o Claude Code não lê. Sem a ferramenta `skills`,
-copie a pasta [`skills/carcara`](../skills/carcara) do repositório para um desses lugares.
+copie a pasta [`skills/carcara-security`](../skills/carcara-security) do repositório para um desses lugares.
 
 ## Codex, Cursor e outros agentes
 
@@ -49,10 +49,10 @@ Depois é só pedir "rode o carcará neste projeto". Sem instalar nada, use o [p
 
 ## GitHub (CI)
 
-Salve em `.github/workflows/carcara.yml`. Roda a cada push e toda segunda, e falha se aparecer um P0:
+Salve em `.github/workflows/carcara-security.yml`. Roda a cada push e toda segunda, e falha se aparecer um P0:
 
 ```yaml
-name: carcara
+name: carcara-security
 on:
   push:
   schedule:
@@ -97,7 +97,7 @@ A CLI avisa quando sai uma versão nova, na tela inicial e no fim da análise:
 |---|---|
 | `npx carcara-security` | nada a fazer: o npx usa a versão mais nova publicada (se reaproveitar uma cópia antiga, rode `npx carcara-security@latest`) |
 | `npm install -g carcara-security` | `npm install -g carcara-security@latest` |
-| Plugin do Claude Code | em `/plugin`, atualize o marketplace `carcara` |
+| Plugin do Claude Code | em `/plugin`, atualize o marketplace `carcara-security` |
 | Skill | rode `npx skills add Luis-lhgdf/carcara-security` de novo |
 | Clone do repositório | `git pull` |
 
@@ -115,4 +115,4 @@ npx carcara-security cves --falhar-em P1            # código 2 se houver P0 ou 
 npx carcara-security monitor                        # acompanha os agentes em outro terminal
 ```
 
-No Claude Code, com o plugin instalado: `/carcara audite este projeto`.
+No Claude Code, com o plugin instalado: `/carcara-security audite este projeto`.

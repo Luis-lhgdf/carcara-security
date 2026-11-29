@@ -18,7 +18,7 @@ const RAIZ_PACOTE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const VERSAO = JSON.parse(fs.readFileSync(path.join(RAIZ_PACOTE, 'package.json'), 'utf8')).version;
 
 const AJUDA = `
-${cor.laranja(cor.negrito('carcara'))} ${VERSAO} — segurança do seu projeto
+${cor.laranja(cor.negrito('carcara-security'))} ${VERSAO} — segurança do seu projeto
 
 ${cor.negrito('Uso')}
   npx carcara-security                     tela inicial (interativa)
@@ -27,7 +27,7 @@ ${cor.negrito('Uso')}
   npx carcara-security monitor [pasta]     acompanha os agentes em tempo real
   npx carcara-security auditoria [pasta]   CVEs + orientação para a auditoria completa
   npx carcara-security pentest             (v0.3) só em staging e com autorização
-  Instalado (npm install -g carcara-security), o comando também é só "carcara".
+  Instalado (npm install -g carcara-security), é só "carcara-security" no lugar de "npx carcara-security".
 
 ${cor.negrito('Opções de cves')}
   --stack "<descrição>"             analisa uma stack descrita, sem pasta
@@ -203,7 +203,7 @@ async function comandoAuditoria(op) {
     [
       cor.negrito('  Próximos passos da auditoria completa'),
       '  A análise de código e o checklist SEC-* (202 itens) rodam pela skill, com a sua IA:',
-      `    · no Claude Code: ${cor.laranja('/plugin marketplace add Luis-lhgdf/carcara-security')} e depois ${cor.laranja('/carcara')}`,
+      `    · no Claude Code: ${cor.laranja('/plugin marketplace add Luis-lhgdf/carcara-security')} e depois ${cor.laranja('/carcara-security')}`,
       `    · em outros agentes: ${cor.laranja('npx skills add Luis-lhgdf/carcara-security')}`,
       cor.cinza('  A CLI ganha análise de código (Semgrep, Gitleaks, zizmor) na v0.2.'),
       '',

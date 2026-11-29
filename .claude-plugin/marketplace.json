@@ -1,5 +1,5 @@
 {
-  "name": "carcara",
+  "name": "carcara-security",
   "owner": {
     "name": "Luis Gomes",
     "url": "https://github.com/Luis-lhgdf"
@@ -9,10 +9,10 @@
   },
   "plugins": [
     {
-      "name": "carcara",
+      "name": "carcara-security",
       "source": "./",
       "description": "Auditoria de segurança: CVEs das libs, checklist SEC-* e relatório priorizado.",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "category": "security"
     }
   ]

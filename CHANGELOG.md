@@ -9,6 +9,24 @@ A CLI avisa quando sai uma versão nova (veja [docs/usar.md](docs/usar.md#atuali
 
 ## [Não lançado]
 
+## [0.1.2] - 2026-11-29
+
+### Mudado
+
+- O nome completo, `carcara-security`, em tudo o que se usa:
+  - skill: `skills/carcara-security`, comando `/carcara-security`;
+  - plugin e marketplace do Claude Code: `/plugin install carcara-security@carcara-security`
+    (quem instalou `carcara@carcara` remove e instala de novo);
+  - comando instalado pelo npm: só `carcara-security` (o atalho `carcara` saiu);
+  - pacote anexado às releases: `carcara-security.tgz`.
+- Docs e site mostram a skill também no Claude Code:
+  `npx skills add Luis-lhgdf/carcara-security -g -a claude-code`.
+
+### Corrigido
+
+- A skill indicava `npx carcara@0.1.0` para quem a instalou sem o repositório; agora é
+  `npx carcara-security`.
+
 ## [0.1.1] - 2026-11-29
 
 ### Adicionado
@@ -46,6 +64,7 @@ Primeira versão pública.
 - Aviso de versão nova na tela inicial, no fim da análise e no `--json` (campo `atualizacao`).
 - Uso sem npm: `npx github:Luis-lhgdf/carcara-security`.
 
-[Não lançado]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.1.1...HEAD
+[Não lançado]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Luis-lhgdf/carcara-security/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Luis-lhgdf/carcara-security/releases/tag/v0.1.0

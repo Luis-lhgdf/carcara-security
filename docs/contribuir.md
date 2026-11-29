@@ -8,7 +8,7 @@ Estrutura do repositório, a base de conhecimento e as regras para contribuir.
 
 ```
 .claude-plugin/      manifesto do plugin e do marketplace
-skills/carcara/      a skill (protocolo do AGENTS.md adaptado)
+skills/carcara-security/  a skill (protocolo do AGENTS.md adaptado)
 cli/                 tela inicial, comandos e monitor (Node, sem dependências)
 agentes/cves/        inventário, lockfiles, OSV, fim de suporte
 lib/                 eventos, rede, prioridade (KEV/EPSS), relatório

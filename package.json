@@ -1,11 +1,10 @@
 {
   "name": "carcara-security",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Ferramenta agêntica de segurança: CVEs das libs, análise de código e pentest, com a IA que você já tem.",
   "type": "module",
   "bin": {
-    "carcara-security": "cli/carcara.mjs",
-    "carcara": "cli/carcara.mjs"
+    "carcara-security": "cli/carcara.mjs"
   },
   "files": [
     "cli/",

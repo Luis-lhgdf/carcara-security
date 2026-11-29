@@ -1,5 +1,5 @@
-# Anexa o pacote (carcara.tgz) a cada release publicada.
-# É o arquivo que `npx -y https://github.com/Luis-lhgdf/carcara-security/releases/latest/download/carcara.tgz`
+# Anexa o pacote (carcara-security.tgz) a cada release publicada.
+# É o arquivo que `npx -y https://github.com/Luis-lhgdf/carcara-security/releases/latest/download/carcara-security.tgz`
 # baixa: por HTTPS, sem o npx chamar o Git (que alguns antivírus barram por comportamento).
 name: release
 
@@ -26,9 +26,9 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: test "v$(node -p "require('./package.json').version")" = "$TAG"
-      - run: npm pack && mv carcara-*.tgz carcara.tgz
+      - run: npm pack && mv carcara-security-*.tgz carcara-security.tgz
       - name: Anexa à release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" carcara.tgz --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" carcara-security.tgz --clobber --repo "$GITHUB_REPOSITORY"
