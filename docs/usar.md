@@ -71,7 +71,7 @@ jobs:
 ```
 
 > Em repositório público, o log do Actions é público e mostra os achados. A Action oficial, com
-> alerta por canal privado, chega na v0.4.
+> alerta por canal privado, chega na v0.5.
 
 ## Terminal
 
@@ -82,7 +82,44 @@ npx carcara-security
 ```
 
 Precisa do Node 22 ou mais novo. O npx baixa o pacote do npm e roda, sem instalar nada. Para instalar de
-vez: `npm install -g carcara-security`, e o comando fica `carcara`.
+vez: `npm install -g carcara-security`, e o comando fica `carcara-security`.
+
+### Tela ao vivo
+
+Quem roda pelo agente (Claude Code, Codex) não vê o terminal. Com `--tela`, a análise abre uma
+página no navegador com as etapas, o log e os achados aparecendo na hora:
+
+```bash
+npx carcara-security cves --tela
+```
+
+A página roda só no seu computador (`127.0.0.1`, com uma chave aleatória na URL) e fecha sozinha.
+
+## Varreduras agendadas
+
+Para não depender de lembrar de rodar:
+
+```bash
+npx carcara-security varredura
+```
+
+Abre uma tela no navegador, só no seu computador, onde você:
+
+- marca os projetos (ela já lista as pastas vizinhas que parecem projeto) ou adiciona outra pasta;
+- escolhe a frequência de cada um (todo dia, toda semana, todo mês) e o horário;
+- escolhe quando avisar: só quando aparecer um P0 ou P1 novo, ou a cada verificação;
+- clica em **Ativar varreduras**, ou em **Verificar agora** para ver o resultado na hora.
+
+Ao ativar, o Carcará registra **uma** tarefa no sistema: no Windows, a "Carcara Security" no
+Agendador de Tarefas (se o computador estiver desligado no horário, roda quando ligar); no macOS e
+no Linux, uma linha no `crontab`. A tarefa roda `carcara-security varredura --rodar`, que verifica
+os projetos do dia, grava o relatório em `.carcara/relatorios` de cada um e mostra uma notificação
+quando há algo novo. **Desativar**, na mesma tela, remove a tarefa.
+
+A verificação agendada é a simples: bibliotecas e versões, sem IA e sem gastar tokens. A
+configuração fica em `~/.carcara/varreduras.json` e o histórico em `~/.carcara/historico/`, fora
+dos projetos. Pelo npx, a tarefa usa a versão fixa com que você ativou; para atualizar, abra a tela
+de novo e salve.
 
 ## Atualizar
 
@@ -112,7 +149,9 @@ npx carcara-security cves                           # CVEs da pasta atual
 npx carcara-security cves ../meu-projeto --json     # saída para CI ou para a skill
 npx carcara-security cves --stack "Django 4.2.1, PostgreSQL 15"
 npx carcara-security cves --falhar-em P1            # código 2 se houver P0 ou P1 (use no CI)
+npx carcara-security cves --tela                    # acompanha a análise no navegador
 npx carcara-security monitor                        # acompanha os agentes em outro terminal
+npx carcara-security varredura                      # varreduras agendadas (tela no navegador)
 ```
 
 No Claude Code, com o plugin instalado: `/carcara-security audite este projeto`.

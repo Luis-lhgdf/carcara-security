@@ -66,6 +66,11 @@ ela quer. Se o pedido já vier claro ("cheque as CVEs", "auditoria completa da p
    `--stack`; 4 → explique em poucas linhas (camadas determinística e explicativa, fontes, P0/P1/P2,
    regras invioláveis) e ofereça as outras opções de novo.
 
+4. No fim de uma verificação, diga em uma linha que dá para deixar isso automático:
+   `npx carcara-security varredura` abre uma tela local para escolher projetos, frequência e
+   horário; o sistema roda sozinho e avisa quando aparece falha nova. Não rode esse comando por
+   conta própria: ele registra uma tarefa no sistema, e quem decide é a pessoa, na tela.
+
 ## Onde estão os arquivos
 
 - Este skill fica em `skills/carcara-security/` do repositório Carcará. O protocolo e a base estão dois níveis
@@ -94,6 +99,8 @@ ela quer. Se o pedido já vier claro ("cheque as CVEs", "auditoria completa da p
    ```
    Se não existir, use a versão publicada e fixada: `npx -y carcara-security cves "<pasta>" --json`.
    Para stack descrita: `... cves --stack "Laravel 10.48.2, PHP 8.2.10" --json`.
+   Para a pessoa acompanhar no navegador enquanto você trabalha, acrescente `--tela`: abre uma
+   página local com as etapas, o log e os achados aparecendo (ofereça na primeira vez).
    A CLI grava eventos em `<pasta>/.carcara/eventos.jsonl` (a pessoa pode acompanhar com
    `npx carcara-security monitor`) e um relatório Markdown em `<pasta>/.carcara/relatorios/`.
 
@@ -112,7 +119,7 @@ ela quer. Se o pedido já vier claro ("cheque as CVEs", "auditoria completa da p
    `checklist/INDICE.md` → relatório no modelo `relatorios/MODELO.md` → correções P0/P1/P2.
    Grave o relatório completo em `<pasta>/.carcara/relatorios/<AAAA-MM-DD>-auditoria.md`.
 
-6. **Pentest.** Ainda não automatizado (v0.3). Não rode scanner ativo. Se a pessoa pedir, explique
+6. **Pentest.** Ainda não automatizado (v0.4). Não rode scanner ativo. Se a pessoa pedir, explique
    as regras: Nuclei só passivo por padrão; ativo e Strix exigem URL de staging e autorização
    registrada no relatório.
 

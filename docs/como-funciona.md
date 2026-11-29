@@ -31,8 +31,9 @@ execução, consulta as bases públicas na hora.
 | Sua versão do PHP, Node ou Python saiu de suporte | em até 24 h (cache do endoflife.date) |
 
 O que **muda só com uma versão nova do Carcará**: o checklist `SEC-*`, as regras de prioridade e os
-formatos de arquivo que ele sabe ler. Para não depender de lembrar de rodar, a v0.4 traz uma
-GitHub Action com execução diária.
+formatos de arquivo que ele sabe ler. Para não depender de lembrar de rodar, use as
+[varreduras agendadas](usar.md#varreduras-agendadas) (no seu computador) ou o
+[workflow do GitHub](usar.md#github-ci) (no CI).
 
 ## Como decide
 

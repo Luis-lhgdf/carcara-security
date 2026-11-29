@@ -14,6 +14,8 @@ import { abrirMonitor } from './monitor.mjs';
 import { cor, corPrioridade, mascote, lado, cortar } from './tela.mjs';
 import { verificarVersaoNova } from '../lib/atualizacao.mjs';
 import { abrirTelaAnalise } from './tela-analise.mjs';
+import { abrirTelaVarreduras } from './tela-varreduras.mjs';
+import { rodarVarreduras } from '../lib/varreduras.mjs';
 
 const RAIZ_PACOTE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VERSAO = JSON.parse(fs.readFileSync(path.join(RAIZ_PACOTE, 'package.json'), 'utf8')).version;
@@ -26,8 +28,9 @@ ${cor.negrito('Uso')}
   npx carcara-security cves [pasta]        CVEs das libs e runtimes (funciona sem IA)
   npx carcara-security cves --stack "Laravel 10.48.2, PHP 8.2, MySQL 8"
   npx carcara-security monitor [pasta]     acompanha os agentes em tempo real
+  npx carcara-security varredura           varreduras agendadas: escolha projetos e horário numa tela
   npx carcara-security auditoria [pasta]   CVEs + orientação para a auditoria completa
-  npx carcara-security pentest             (v0.3) só em staging e com autorização
+  npx carcara-security pentest             (v0.4) só em staging e com autorização
   Instalado (npm install -g carcara-security), é só "carcara-security" no lugar de "npx carcara-security".
 
 ${cor.negrito('Opções de cves')}
@@ -46,6 +49,7 @@ function analisarArgs(argv) {
     const a = argv[i];
     if (a === '--json') op.json = true;
     else if (a === '--tela') op.tela = true;
+    else if (a === '--rodar') op.rodar = true;
     else if (a === '--sem-osv-scanner') op.semOsvScanner = true;
     else if (a === '--stack') op.stack = argv[++i];
     else if (a.startsWith('--stack=')) op.stack = a.slice(8);
@@ -235,17 +239,46 @@ async function comandoAuditoria(op) {
       '  A análise de código e o checklist SEC-* (202 itens) rodam pela skill, com a sua IA:',
       `    · no Claude Code: ${cor.laranja('/plugin marketplace add Luis-lhgdf/carcara-security')} e depois ${cor.laranja('/carcara-security')}`,
       `    · em outros agentes: ${cor.laranja('npx skills add Luis-lhgdf/carcara-security')}`,
-      cor.cinza('  A CLI ganha análise de código (Semgrep, Gitleaks, zizmor) na v0.2.'),
+      cor.cinza('  A CLI ganha análise de código (Semgrep, Gitleaks, zizmor) na v0.3.'),
       '',
     ].join('\n') + '\n',
   );
+}
+
+/** Verificação simples de um projeto, sem saída no terminal (varreduras agendadas). */
+async function analisarEmSilencio(raiz) {
+  const registro = criarRegistro(raiz);
+  const resultado = await executarCves({ raiz, registro, usarOsvScanner: true });
+  const md = montarRelatorio({ projeto: path.basename(raiz), resultado, ia: null, versao: VERSAO });
+  const relatorio = gravarRelatorio(raiz, md);
+  registro.emitir('relatorio', 'fim', { mensagem: 'relatório pronto', relatorio });
+  return { contagem: resultado.contagem, achados: resultado.achados, relatorio, semPacotes: Boolean(resultado.inventario?.semPacotes) };
+}
+
+async function comandoVarredura(op) {
+  if (op.rodar) {
+    // chamado pela tarefa do sistema: roda os projetos que estão no dia e avisa
+    const feitas = await rodarVarreduras({ analisar: analisarEmSilencio });
+    for (const f of feitas) process.stdout.write(`${f.nome}: ${f.erro ? 'erro: ' + f.erro : `P0 ${f.contagem.P0} · P1 ${f.contagem.P1} · P2 ${f.contagem.P2}`}\n`);
+    if (!feitas.length) process.stdout.write('nenhum projeto no dia\n');
+    return;
+  }
+  const tela = await abrirTelaVarreduras({ analisar: analisarEmSilencio, cli: fileURLToPath(import.meta.url), versao: VERSAO, pastaAtual: op._[1] ? resolverPasta(op._[1]) : process.cwd() });
+  process.stdout.write(`
+  ${cor.laranja(cor.negrito('Carcará · varreduras agendadas'))}
+  Tela aberta no navegador: ${tela.url}
+  ${cor.cinza('Só no seu computador. Feche com Ctrl+C (ou ela fecha sozinha depois de 15 min parada).')}
+
+`);
+  process.on('SIGINT', () => tela.fechar().then(() => process.exit(0)));
+  await tela.aguardar();
 }
 
 function comandoPentest() {
   process.stdout.write(
     [
       '',
-      cor.negrito('  Pentest chega na v0.3.'),
+      cor.negrito('  Pentest chega na v0.4.'),
       '  Regras que já valem: Nuclei só com templates passivos por padrão; templates ativos e Strix',
       '  exigem flag explícita, URL de staging e autorização registrada no relatório. Nunca em produção.',
       '',
@@ -272,6 +305,9 @@ async function main() {
       return comandoAuditoria(op);
     case 'monitor':
       return abrirMonitor(resolverPasta(op._[1]));
+    case 'varredura':
+    case 'varreduras':
+      return comandoVarredura(op);
     case 'pentest':
       return comandoPentest();
     case 'ajuda':

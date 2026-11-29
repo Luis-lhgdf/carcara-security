@@ -9,8 +9,8 @@ import { cor, corPrioridade, cortar } from './tela.mjs';
 const AGENTES = [
   { nome: 'inventario', rotulo: 'inventário' },
   { nome: 'cves', rotulo: 'cves' },
-  { nome: 'codigo', rotulo: 'código', futuro: 'v0.2' },
-  { nome: 'pentest', rotulo: 'pentest', futuro: 'v0.3' },
+  { nome: 'codigo', rotulo: 'código', futuro: 'v0.3' },
+  { nome: 'pentest', rotulo: 'pentest', futuro: 'v0.4' },
   { nome: 'relatorio', rotulo: 'relatório' },
 ];
 const GIRO = ['◐', '◓', '◑', '◒'];
@@ -149,7 +149,7 @@ export function abrirMonitor(raiz) {
       if (k === 'q' || k === '\u0003') sair(0);
       else if (k === 'p') pausado = !pausado;
       else if (k === 'r') nota = estado.relatorio ? `abra: ${estado.relatorio}` : 'o relatório aparece quando a execução terminar';
-      else if (k === 'a') nota = 'pentest chega na v0.3; a autorização ficará registrada no relatório';
+      else if (k === 'a') nota = 'pentest chega na v0.4; a autorização ficará registrada no relatório';
     });
   }
 }

@@ -201,3 +201,52 @@ test('--stack: ecossistemas prováveis de uma biblioteca citada pelo nome', asyn
   assert.match(avisos[0], /1 arquivo\(s\) Python .* em scripts/);
   assert.match(avisos[1], /web\/package\.json sem lockfile/);
 });
+
+test('varreduras: configuração, frequência, diferença e avisos', async () => {
+  const v = await import('../lib/varreduras.mjs');
+  const home = pastaTemp();
+  const env = { CARCARA_HOME: home, CARCARA_SIMULAR_AGENDA: '1' };
+  const proj = pastaTemp();
+
+  // a tela manda qualquer coisa: só pastas absolutas, hora válida, frequência conhecida, sem repetir
+  const cfg = v.gravarConfig({ ativo: true, hora: '25:99', avisar: 'x', projetos: [
+    { pasta: proj, ativo: true, frequencia: 'toda semana' }, { pasta: proj, ativo: false }, { pasta: 'relativa', ativo: true },
+  ] }, env);
+  assert.equal(cfg.hora, '09:00');
+  assert.equal(cfg.avisar, 'novo');
+  assert.equal(cfg.projetos.length, 1);
+  assert.deepEqual(v.lerConfig(env).projetos[0].frequencia, 'toda semana');
+
+  const agora = new Date('2026-12-10T09:00:00Z');
+  assert.equal(v.estaNoDia({ frequencia: 'todo dia' }, null, agora), true);
+  assert.equal(v.estaNoDia({ frequencia: 'todo dia' }, { ts: '2026-12-09T09:30:00Z' }, agora), true); // atrasou meia hora ontem
+  assert.equal(v.estaNoDia({ frequencia: 'toda semana' }, { ts: '2026-12-08T09:00:00Z' }, agora), false);
+  assert.equal(v.estaNoDia({ frequencia: 'toda semana' }, { ts: '2026-12-03T09:00:00Z' }, agora), true);
+
+  // primeira rodada: P1 → avisa; segunda igual → não avisa; terceira com P0 novo → avisa a falha nova
+  const avisos = [];
+  let achados = [{ id: 'GHSA-1', pacote: 'next', versao: '14.1.0', prioridade: 'P1', corrigida: '14.2.25' }];
+  const analisar = async () => ({ contagem: { P0: achados.filter((a) => a.prioridade === 'P0').length, P1: achados.filter((a) => a.prioridade === 'P1').length, P2: 0 }, achados, relatorio: path.join(proj, 'r.md') });
+  const rodar = (dia) => v.rodarVarreduras({ analisar, env, avisar: (m) => avisos.push(m), agora: () => new Date(dia) });
+  assert.equal((await rodar('2026-12-01T09:00:00Z')).length, 1);
+  assert.equal(avisos.length, 1);
+  assert.equal((await rodar('2026-12-02T09:00:00Z')).length, 0); // semanal: ainda não é o dia
+  assert.equal((await v.rodarVarreduras({ analisar, env, avisar: (m) => avisos.push(m), todos: true })).length, 1);
+  assert.equal(avisos.length, 1); // nada novo
+  achados = [...achados, { id: 'CVE-2', pacote: 'axios', versao: '1.6.0', prioridade: 'P0', corrigida: '1.8.2' }];
+  const [ultima] = await rodar('2026-12-20T09:00:00Z');
+  assert.equal(ultima.novos, 1);
+  assert.equal(avisos.length, 2);
+  assert.match(avisos[1].texto, /Falha nova P0: axios 1\.6\.0\. Atualize para 1\.8\.2/);
+  assert.equal(v.historicoGeral(10, env).length, 3);
+
+  // agenda: npx (pasta temporária) usa a versão fixada; instalado usa o node e a CLI
+  const npx = v.comandoDaTarefa({ cli: '/home/a/.npm/_npx/x/node_modules/carcara-security/cli/carcara.mjs', node: '/usr/bin/node', versao: '0.2.0', plataforma: 'linux' });
+  assert.deepEqual(npx, { exe: '/usr/bin/npx', args: ['-y', 'carcara-security@0.2.0', 'varredura', '--rodar'] });
+  const cron = v.crontabCom('0 1 * * * backup\n', { exe: '/usr/bin/node', args: ["/opt/it's/cli.mjs", 'varredura', '--rodar'] }, '07:30');
+  assert.equal(cron, String.raw`0 1 * * * backup
+30 7 * * * '/usr/bin/node' '/opt/it'\''s/cli.mjs' 'varredura' '--rodar' >/dev/null 2>&1 # carcara-security varredura
+`);
+  assert.equal(v.crontabCom(cron, null, null), '0 1 * * * backup\n');
+  assert.match(v.scriptNotificacaoWindows({ titulo: 'a<b', texto: "it's" }, 'C:\r.md'), /a&lt;b.*it&apos;&apos;s|a&lt;b/);
+});

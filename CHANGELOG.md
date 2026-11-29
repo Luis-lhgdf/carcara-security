@@ -9,11 +9,32 @@ A CLI avisa quando sai uma versão nova (veja [docs/usar.md](docs/usar.md#atuali
 
 ## [Não lançado]
 
+## [0.2.0] - 2026-11-29
+
 ### Adicionado
 
+- **Varreduras agendadas:** `npx carcara-security varredura` abre uma tela no navegador (só em
+  `127.0.0.1`, com chave aleatória) para escolher projetos, frequência (dia, semana, mês), horário e
+  quando avisar. Ativar registra uma tarefa só no sistema (Agendador de Tarefas no Windows, crontab
+  no macOS/Linux) que roda `varredura --rodar`, grava o histórico em `~/.carcara/historico/`,
+  compara com a verificação anterior e mostra uma notificação quando aparece P0 ou P1 novo.
+  "Verificar agora" e "Desativar" na mesma tela.
+- **Tela ao vivo:** `cves --tela` abre uma página local com as etapas, o log, a contagem e o que
+  corrigir primeiro, para quem roda pelo agente e não vê o terminal.
+- Leitura de mais formatos: `pnpm-lock.yaml`, `Pipfile.lock`, `go.sum`/`go.mod`, `pom.xml`
+  (com `${propriedades}`), Gradle, `packages.lock.json` e `.csproj` do NuGet, `pyproject.toml` sem lock.
+- Avisos do que ficou de fora: dependências sem versão exata, código sem manifesto por pasta e
+  "nenhuma biblioteca foi lida" no terminal e no relatório.
+- `--stack` acha bibliotecas pelo nome (`pypi:Pillow`, `grupo:artefato` do Maven, `vendor/pacote`,
+  módulo Go, pacote npm com escopo) e avisa quando o nome é ambíguo.
 - A skill `/carcara-security`, chamada sem um pedido, abre com o mascote, uma apresentação curta e
   as opções (checar bibliotecas, auditoria completa, analisar uma stack, entender como funciona)
-  antes de rodar qualquer coisa. No Claude Code as opções aparecem como menu.
+  antes de rodar qualquer coisa. No Claude Code as opções aparecem como menu. Oferece `--tela` e
+  conta das varreduras agendadas.
+
+### Mudado
+
+- Roteiro: análise de código passa para a v0.3 e pentest para a v0.4.
 
 ## [0.1.2] - 2026-11-29
 
@@ -70,7 +91,8 @@ Primeira versão pública.
 - Aviso de versão nova na tela inicial, no fim da análise e no `--json` (campo `atualizacao`).
 - Uso sem npm: `npx github:Luis-lhgdf/carcara-security`.
 
-[Não lançado]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.1.2...HEAD
+[Não lançado]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Luis-lhgdf/carcara-security/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Luis-lhgdf/carcara-security/releases/tag/v0.1.0
