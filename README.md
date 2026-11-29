@@ -48,7 +48,7 @@ Ou escolha a ferramenta:
 | Onde | Como |
 |---|---|
 | **Terminal** | `npx carcara-security` na pasta do projeto (Node 22+) |
-| **Claude Code** | `/plugin marketplace add Luis-lhgdf/carcara-security`, depois `/plugin install carcara@carcara` e `/carcara` |
+| **Claude Code** | plugin: `/plugin marketplace add Luis-lhgdf/carcara-security`, depois `/plugin install carcara@carcara` e `/carcara` · ou skill: `npx skills add Luis-lhgdf/carcara-security` |
 | **Codex, Cursor e outros** | `npx skills add Luis-lhgdf/carcara-security` e peça "rode o carcará" |
 | **GitHub** | [workflow pronto](docs/usar.md#github-ci) que falha o CI quando aparece um P0 |
 

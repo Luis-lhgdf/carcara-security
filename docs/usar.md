@@ -27,6 +27,16 @@ qualquer arquivo.
 
 O último comando roda na pasta do projeto: a IA lista as falhas, explica cada uma e propõe a correção.
 
+Prefere skill a plugin? Também funciona no Claude Code:
+
+```bash
+npx skills add Luis-lhgdf/carcara-security
+```
+
+Escolha **Claude Code** na lista de agentes. A skill fica em `~/.claude/skills/carcara` (ou em
+`.claude/skills/carcara` no projeto) e o comando é o mesmo: `/carcara`. Sem a ferramenta `skills`,
+copie a pasta [`skills/carcara`](../skills/carcara) do repositório para um desses lugares.
+
 ## Codex, Cursor e outros agentes
 
 ```bash
