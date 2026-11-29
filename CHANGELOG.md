@@ -9,6 +9,29 @@ A CLI avisa quando sai uma versão nova (veja [docs/usar.md](docs/usar.md#atuali
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Pentest:** `npx carcara-security pentest <url>` testa o site no ar de fora para dentro.
+  - Pergunta antes se o site é da pessoa (ou se há autorização por escrito) e o ambiente; sem
+    isso, não testa. Pelo agente: `--sou-responsavel --ambiente producao|staging|local`.
+  - Passivo por padrão, até em produção: só GET/HEAD/OPTIONS, até 60 requisições, só no host
+    informado. Transporte (HTTPS, TLS 1.0/1.1, certificado), cabeçalhos, cookies, CORS, TRACE,
+    arquivos expostos (`.git`, `.env` só com os nomes, dumps, `phpinfo`, Actuator, docs da API,
+    source maps), página de erro com detalhes internos e versões expostas (OSV + endoflife.date).
+    Cada arquivo é conferido pelo conteúdo, para não dar falso positivo em "200 para tudo".
+  - Ativo (`--ativo`) só em staging/local, com `AUTORIZO <host>` (ou `--autorizo <host>`
+    pelo agente), registrado no relatório. Produção + ativo é recusado.
+  - Nuclei opcional: no passivo, só templates seguros (sem intrusive, dos, fuzz, bruteforce).
+  - Tela própria (Alvo, Transporte, Cabeçalhos, Exposição, Versões, Relatório) e relatório com
+    "Como validar" para cada item.
+- Na skill, o pentest entra no menu de abertura, com as perguntas de autorização na conversa.
+- `testes/site-de-teste.mjs`: site local com falhas de propósito (e um "seguro" que responde 200
+  para tudo) para testar o pentest sem tocar em site de ninguém.
+
+### Mudado
+
+- Roteiro: pentest na v0.3, análise de código na v0.4.
+
 ## [0.2.4] - 2026-11-29
 
 ### Mudado

@@ -56,16 +56,17 @@ ela quer. Se o pedido já vier claro ("cheque as CVEs", "auditoria completa da p
    |---|---|
    | Checar as bibliotecas (Recomendado) | Falhas conhecidas nas libs e versões desta pasta. Cerca de 1 minuto, só leitura. |
    | Auditoria completa | Bibliotecas + código + checklist de 202 itens (login, upload, pagamentos, servidor, backup, LGPD). Demora mais. |
-   | Analisar uma stack | Sem pasta: você descreve, ex. "Laravel 10.48, PHP 8.2, MySQL 8". |
-   | Entender como funciona | O que eu leio, de onde vêm as falhas, como priorizo e o que não faço. |
+   | Pentest do site | O site no ar visto de fora, como um atacante veria. Só leitura; pede para confirmar que o site é seu. |
+   | Entender como funciona | O que eu leio, de onde vêm as falhas, como priorizo e o que não faço. Dá também para analisar uma stack descrita, sem pasta. |
 
    Diga numa linha que a análise abre uma tela no navegador para acompanhar (dá para desligar).
    Sem essa ferramenta (Codex, Cursor e outros), mostre as mesmas opções numeradas de 1 a 4 e
-   espere a resposta. Diga também que o teste ativo (pentest) chega numa versão futura.
+   espere a resposta.
 
-3. Siga a escolha: 1 → passo 2 do passo a passo; 2 → passos 2 a 5; 3 → peça a stack e rode com
-   `--stack`; 4 → explique em poucas linhas (camadas determinística e explicativa, fontes, P0/P1/P2,
-   regras invioláveis) e ofereça as outras opções de novo.
+3. Siga a escolha: 1 → passo 2 do passo a passo; 2 → passos 2 a 5; 3 → passo 6 (pentest);
+   4 → explique em poucas linhas (camadas determinística e explicativa, fontes, P0/P1/P2, regras
+   invioláveis), diga que também dá para analisar uma stack descrita (`--stack`) e ofereça as
+   outras opções de novo.
 
 4. No fim de uma verificação, diga em uma linha que dá para deixar isso automático:
    `npx carcara-security varredura` abre uma tela local para escolher projetos, frequência e
@@ -139,9 +140,29 @@ na **pasta do Carcará**, que vem inteira no pacote do npm. Para achá-la:
    `checklist/INDICE.md` → relatório no modelo `relatorios/MODELO.md` → correções P0/P1/P2.
    Grave o relatório completo em `<pasta>/.carcara/relatorios/<AAAA-MM-DD>-auditoria.md`.
 
-6. **Pentest.** Ainda não automatizado (v0.4). Não rode scanner ativo. Se a pessoa pedir, explique
-   as regras: Nuclei só passivo por padrão; ativo e Strix exigem URL de staging e autorização
-   registrada no relatório.
+6. **Pentest (o site no ar, visto de fora).** Antes de rodar qualquer coisa, pergunte à pessoa,
+   na conversa (no Claude Code, com a ferramenta de pergunta):
+   - o endereço (um site por vez);
+   - se o site é dela ou se ela tem **autorização por escrito** de quem é dono. Sem um sim claro,
+     não rode e explique que testar site alheio sem autorização é crime;
+   - o ambiente: produção, staging/homologação ou local.
+
+   Com as respostas, rode o **passivo** (só leitura: GET/HEAD/OPTIONS, até 60 requisições, sem
+   formulário, login, carga ou payload; vale até em produção):
+   ```bash
+   npx -y carcara-security pentest "<url>" --sou-responsavel --ambiente <producao|staging|local> --json
+   ```
+   A tela abre sozinha. Explique os P0 e P1 com a correção e o "Como validar" do relatório.
+   Achados de `.env` trazem só os nomes das variáveis: nunca tente ler os valores, e recomende
+   rotacionar os segredos.
+
+   **Teste ativo** (`--ativo`): só em staging ou local, nunca em produção, e só se a pessoa pedir e
+   autorizar com todas as letras na conversa ("autorizo o teste ativo em staging.exemplo.com").
+   Então: `... --ativo --ambiente staging --autorizo <host>`. A CLI registra a autorização no
+   relatório. Teste de carga, força bruta e DoS não existem aqui: não improvise com outras
+   ferramentas.
+
+   O pentest não entra em áreas logadas nem testa a lógica do app: para isso, a auditoria completa.
 
 ## Eventos (para a tela e o monitor)
 

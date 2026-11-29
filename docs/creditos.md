@@ -28,8 +28,8 @@ para cá.
 | [Semgrep](https://github.com/semgrep/semgrep) | LGPL-2.1 | padrões inseguros no código (v0.3) |
 | [Gitleaks](https://github.com/gitleaks/gitleaks) | MIT | segredos no repositório (v0.3) |
 | [zizmor](https://github.com/zizmorcore/zizmor) | MIT | workflows do GitHub Actions (v0.3) |
-| [Nuclei](https://github.com/projectdiscovery/nuclei) | MIT | pentest passivo (v0.4) |
-| [Strix](https://github.com/usestrix/strix) | Apache-2.0 | pentest com IA, só em staging (v0.4) |
+| [Nuclei](https://github.com/projectdiscovery/nuclei) | MIT | pentest, opcional (v0.3) |
+| [Strix](https://github.com/usestrix/strix) | Apache-2.0 | pentest com IA, só em staging (futuro) |
 
 A base de conhecimento se apoia em material público do [OWASP](https://owasp.org) (Top 10, ASVS,
 WSTG, Cheat Sheets), [NIST](https://www.nist.gov) e [CWE](https://cwe.mitre.org); as fontes de cada

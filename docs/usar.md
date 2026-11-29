@@ -121,6 +121,43 @@ final. A IA registra esses passos com `npx carcara-security evento` (veja `--hel
 o trabalho entre vários agentes, a tela mostra um cartão por agente, com o que cada um está fazendo.
 No fim, os botões **Ver relatório**, **Copiar caminho** e **Baixar .md**.
 
+## Pentest
+
+O site no ar, visto de fora, como um atacante veria:
+
+```bash
+npx carcara-security pentest https://seusite.com.br
+```
+
+Antes de começar, ele pergunta se o site é seu (ou se você tem autorização por escrito de quem é
+dono) e qual é o ambiente. Sem um sim, não testa nada: testar site alheio sem autorização é crime.
+
+**Passivo (padrão), vale até em produção.** Só lê: GET, HEAD e OPTIONS, até 60 requisições, uma a
+cada 0,4 s, só no endereço informado, sem formulário, login, carga ou payload. Confere:
+
+| Etapa | O que olha | Itens |
+|---|---|---|
+| Transporte | HTTPS, HTTP→HTTPS, certificado (validade e vencimento), TLS 1.0/1.1 recusados | SEC-WEB-01 a 03 |
+| Cabeçalhos | HSTS, CSP, proteção contra frame, nosniff, Referrer-Policy, versões expostas, cookies (HttpOnly, Secure, SameSite), CORS, TRACE | SEC-NAV, SEC-SESS-01, SEC-API-09 |
+| Exposição | `.git`, `.env` (só os nomes das variáveis, nunca os valores), dumps e backups, `phpinfo`, `server-status`, Actuator, documentação da API em produção, source maps, página de erro com detalhes internos | SEC-WEB-07, SEC-API-07/08, SEC-SEG-03 |
+| Versões | o que o servidor conta nos cabeçalhos ("nginx/1.18.0") passa pelo OSV e pelo endoflife.date | |
+
+Cada arquivo é conferido pelo **conteúdo**, não só pelo status 200, para não dar falso positivo em
+site que responde 200 para qualquer endereço. Com o [Nuclei](https://github.com/projectdiscovery/nuclei)
+instalado, ele roda também os templates seguros (sem `intrusive`, `dos`, `fuzz`, `bruteforce`).
+
+**Ativo (`--ativo`), só staging ou local, com autorização explícita.** Mais caminhos (painéis
+como phpMyAdmin, instalador do WordPress, `package.json`) e o Nuclei além dos templates seguros
+(ainda sem `dos`, `fuzz` e `bruteforce`). Em produção, o Carcará recusa. No terminal, você digita
+`AUTORIZO <host>`; pelo agente, ele roda com `--autorizo <host>` depois que você autorizar na
+conversa. A autorização fica registrada no relatório.
+
+O relatório (`.carcara/relatorios/…-pentest-<host>.md`) traz cada falha com a correção e um comando
+para **validar** depois de corrigir. O pentest não entra em áreas logadas nem testa a lógica do
+app: isso é a auditoria completa.
+
+Pelo agente: `npx -y carcara-security pentest <url> --sou-responsavel --ambiente producao|staging|local --json`.
+
 ## Varreduras agendadas
 
 Para não depender de lembrar de rodar:

@@ -50,6 +50,7 @@ bibliotecas, código e checklist de 202 itens.
 | **Claude Code** | plugin: `/plugin marketplace add Luis-lhgdf/carcara-security`, depois `/plugin install carcara-security@carcara-security` e `/carcara-security` · ou skill: `npx skills add Luis-lhgdf/carcara-security -g -a claude-code` |
 | **Codex, Cursor e outros** | `npx skills add Luis-lhgdf/carcara-security` e peça "rode o carcará" |
 | **GitHub** | [workflow pronto](docs/usar.md#github-ci) que falha o CI quando aparece um P0 |
+| **Pentest** | `npx carcara-security pentest https://seusite`: o site no ar visto de fora (HTTPS, cabeçalhos, cookies, CORS, arquivos expostos). Só leitura por padrão ([como](docs/usar.md#pentest)) |
 | **Agendado** | `npx carcara-security varredura`: escolha projetos e horário numa tela; o sistema roda sozinho e avisa quando aparece falha nova ([como](docs/usar.md#varreduras-agendadas)) |
 
 Comandos completos em [docs/usar.md](docs/usar.md).
@@ -66,9 +67,9 @@ aparece na próxima vez que você rodar. [Como ele decide a prioridade](docs/com
 | Versão | O que traz |
 |---|---|
 | v0.1 | falhas conhecidas nas bibliotecas, plugin, skill, CLI e relatório |
-| **v0.2** | mais formatos (Java, Go, .NET, pnpm, Pipfile), tela ao vivo e varreduras agendadas |
-| v0.3 | análise de código: segredos, padrões inseguros e workflows |
-| v0.4 | pentest: passivo por padrão; ativo só em staging, com autorização |
+| v0.2 | mais formatos (Java, Go, .NET, pnpm, Pipfile), tela ao vivo e varreduras agendadas |
+| **v0.3** | pentest: o site visto de fora, passivo por padrão; ativo só em staging, com autorização |
+| v0.4 | análise de código: segredos, padrões inseguros e workflows |
 | v0.5 | aviso antes de instalar pacote e Action oficial com alerta privado |
 
 ## Mais

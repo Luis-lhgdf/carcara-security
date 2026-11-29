@@ -16,6 +16,8 @@ import { abrirMonitor } from './monitor.mjs';
 import { cor, corPrioridade, mascote, lado, cortar } from './tela.mjs';
 import { verificarVersaoNova } from '../lib/atualizacao.mjs';
 import { abrirTelaAnalise, abrirTelaAuditoria } from './tela-analise.mjs';
+import { validarAlvo, podeRodar, executarPentest } from '../agentes/pentest/index.mjs';
+import { montarRelatorioPentest, gravarRelatorioPentest } from '../agentes/pentest/relatorio.mjs';
 import { arquivoEventos, pastaCarcara, TIPOS } from '../lib/eventos.mjs';
 import { abrirTelaVarreduras } from './tela-varreduras.mjs';
 import { rodarVarreduras } from '../lib/varreduras.mjs';
@@ -39,8 +41,14 @@ ${cor.negrito('Uso')}
   npx carcara-security evento [pasta] --tipo achado --prioridade P1 --titulo "…" --correcao "…" --id SEC-X
                                            registra um passo da auditoria feita pela IA (para a tela)
   npx carcara-security auditoria [pasta]   auditoria completa: abre o seu Claude Code ou Codex com o pedido pronto
-  npx carcara-security pentest             (v0.4) só em staging e com autorização
+  npx carcara-security pentest <url>       o site visto de fora: só leitura por padrão, pede confirmação de que é seu
   Instalado (npm install -g carcara-security), é só "carcara-security" no lugar de "npx carcara-security".
+
+${cor.negrito('Opções de pentest')}
+  --sou-responsavel                 o site é seu (ou há autorização por escrito); obrigatório pelo agente
+  --ambiente producao|staging|local produção só aceita o modo passivo
+  --ativo --autorizo <host>         teste ativo, só staging/local, com autorização explícita
+  --sem-nuclei                      não usa o Nuclei mesmo instalado
 
 ${cor.negrito('Opções de cves')}
   --stack "<descrição>"             analisa uma stack descrita, sem pasta
@@ -59,6 +67,12 @@ function analisarArgs(argv) {
     if (a === '--json') op.json = true;
     else if (a === '--tela') op.tela = true;
     else if (a === '--sem-tela') op.semTela = true;
+    else if (a === '--ativo') op.ativo = true;
+    else if (a === '--sou-responsavel') op.souResponsavel = true;
+    else if (a === '--sem-nuclei') op.semNuclei = true;
+    else if (a === '--ambiente') op.ambiente = String(argv[++i] || '').toLowerCase().replace('produção', 'producao');
+    else if (a === '--autorizo') op.autorizo = argv[++i];
+    else if (a === '--pasta') op.pasta = argv[++i];
     else if (a === '--rodar') op.rodar = true;
     else if (a === '--sem-osv-scanner') op.semOsvScanner = true;
     else if (a === '--stack') op.stack = argv[++i];
@@ -204,7 +218,7 @@ async function telaInicial(op) {
   const opcoes = [
     ['1', 'Auditoria completa', 'CVEs + código + checklist, com a sua IA (Enter)'],
     ['2', 'Só CVEs das libs', 'rápido, funciona sem IA'],
-    ['3', 'Pentest', 'só em staging, pede autorização'],
+    ['3', 'Pentest', 'o site visto de fora, só leitura'],
     ['4', 'Abrir monitor', ''],
   ];
   for (const [k, t, d] of opcoes) process.stdout.write(`  ${cor.laranja('[' + k + ']')} ${t.padEnd(20)} ${cor.cinza(d)}\n`);
@@ -227,7 +241,7 @@ async function telaInicial(op) {
       await comandoCves(opAlvo);
       break;
     case '3':
-      comandoPentest();
+      await comandoPentest({ ...op, _: ['pentest'] });
       break;
     case '4':
       abrirMonitor(raiz);
@@ -348,16 +362,112 @@ async function comandoVarredura(op) {
   await tela.aguardar();
 }
 
-function comandoPentest() {
-  process.stdout.write(
-    [
-      '',
-      cor.negrito('  Pentest chega na v0.4.'),
-      '  Regras que já valem: Nuclei só com templates passivos por padrão; templates ativos e Strix',
-      '  exigem flag explícita, URL de staging e autorização registrada no relatório. Nunca em produção.',
-      '',
-    ].join('\n') + '\n',
-  );
+/** Lê uma linha digitada (para o endereço e o "AUTORIZO host"). */
+function lerLinha(pergunta) {
+  return new Promise((resolve) => {
+    process.stdout.write(pergunta);
+    let s = '';
+    const fim = (d) => {
+      s += d.toString();
+      if (s.includes('\n') || s.includes('\r')) {
+        process.stdin.off('data', fim);
+        process.stdin.pause();
+        resolve(s.split(/\r?\n|\r/)[0].trim());
+      }
+    };
+    process.stdin.resume();
+    process.stdin.on('data', fim);
+  });
+}
+
+async function comandoPentest(op) {
+  const interativo = process.stdin.isTTY && process.stdout.isTTY && !op.json;
+  let enderecoTexto = op._[1];
+  if (!enderecoTexto && interativo) {
+    process.stdout.write(['', cor.negrito('  Pentest: o site visto de fora, como um atacante veria'), cor.cinza('  Passivo por padrão: só lê (GET), poucas requisições, sem formulário, login ou carga.'), ''].join('\n') + '\n');
+    enderecoTexto = await lerLinha('  Endereço do site (ex.: https://staging.meusite.com.br): ');
+  }
+  let alvo;
+  try {
+    alvo = validarAlvo(enderecoTexto);
+  } catch (e) {
+    process.stderr.write(cor.vermelho(`  ${e.message}\n`) + cor.cinza('  Uso: npx carcara-security pentest https://staging.meusite.com.br\n'));
+    process.exitCode = 64;
+    return;
+  }
+  const modo = op.ativo ? 'ativo' : 'passivo';
+  let ambiente = op.ambiente || (alvo.local ? 'local' : null);
+  let responsavel = !!op.souResponsavel;
+  let autorizo = op.autorizo;
+
+  if (interativo) {
+    if (!responsavel) {
+      process.stdout.write(`\n  ${cor.negrito(alvo.host)} é seu, ou você tem autorização por escrito de quem é dono?\n  ${cor.cinza('Testar site de outra pessoa sem autorização é crime (Lei 12.737/2012).')}\n`);
+      process.stdout.write(`  ${cor.laranja('[s]')} sim  ${cor.laranja('[n]')} não\n`);
+      responsavel = String(await lerTecla()).toLowerCase() === 's';
+    }
+    if (responsavel && !ambiente) {
+      process.stdout.write(`\n  Que ambiente é este?  ${cor.laranja('[1]')} produção  ${cor.laranja('[2]')} staging/homologação  ${cor.laranja('[3]')} local\n`);
+      ambiente = { 1: 'producao', 2: 'staging', 3: 'local' }[await lerTecla()] || null;
+    }
+    if (responsavel && modo === 'ativo' && ambiente !== 'producao' && !autorizo) {
+      process.stdout.write(`\n  ${cor.negrito('Teste ativo')}: mais caminhos e o Nuclei com templates além dos seguros. Pode gerar erros e registros no servidor.\n`);
+      const linha = await lerLinha(`  Para autorizar, digite ${cor.laranja('AUTORIZO ' + alvo.host)}: `);
+      autorizo = linha.replace(/^AUTORIZO\s+/i, '');
+    }
+  }
+  ambiente = ambiente || 'producao';
+  const decisao = podeRodar({ alvo, modo, ambiente, responsavel, autorizo });
+  if (!decisao.ok) {
+    process.stderr.write(cor.vermelho(`\n  Não vou testar: ${decisao.motivo}.\n`));
+    if (!interativo) process.stderr.write(cor.cinza('  Pelo agente: confirme com a pessoa e rode com --sou-responsavel --ambiente producao|staging|local (teste ativo: --ativo --autorizo <host>, só staging/local).\n'));
+    process.exitCode = 3;
+    return;
+  }
+  const autorizacao = `${modo === 'ativo' ? `teste ativo autorizado para ${alvo.host}` : 'pessoa confirmou que o site é dela ou que tem autorização por escrito'} (${interativo ? 'no terminal' : 'pelo agente, com --sou-responsavel'}${modo === 'ativo' ? ', AUTORIZO ' + alvo.host : ''}) em ${new Date().toISOString()}`;
+
+  const raiz = resolverPasta(op.pasta || '.');
+  const humano = !op.json;
+  const usarTela = !op.semTela && (op.tela || !motivoSemTela());
+  const tela = usarTela ? await abrirTelaAnalise({ projeto: `${alvo.host} · ${modo} · ${ambiente}`, modo: 'pentest' }) : null;
+  if (tela) {
+    process.stderr.write(cor.cinza(`\n  Tela do pentest: ${tela.url}\n  Para não abrir mais: npx carcara-security tela desligar\n`));
+    await tela.esperarConexao();
+  }
+  if (humano) process.stderr.write(cor.laranja(cor.negrito(`\n Carcará · pentest ${modo} · ${alvo.origem}\n\n`)));
+  const registro = criarRegistro(raiz, {
+    aoEmitir: (ev) => {
+      tela?.evento(ev);
+      if (!humano) return;
+      if (ev.tipo === 'progresso' || ev.tipo === 'inicio') process.stderr.write(cor.cinza(`  · ${ev.etapa}: ${ev.mensagem}\n`));
+      else if (ev.tipo === 'aviso') process.stderr.write(cor.amarelo(`  ! ${ev.mensagem}\n`));
+    },
+  });
+  const analisarVersoes = async (stack) => (await executarCves({ stack, registro: { emitir: () => {} }, usarOsvScanner: false })).achados;
+  const resultado = await executarPentest({ alvo, modo, ambiente, registro, analisarVersoes, usarNuclei: !op.semNuclei });
+
+  registro.emitir('relatorio', 'inicio', { etapa: 'relatorio', mensagem: 'montando relatório' });
+  const md = montarRelatorioPentest({ resultado, autorizacao, versao: VERSAO });
+  const arq = gravarRelatorioPentest(raiz, md, alvo.host);
+  registro.emitir('relatorio', 'fim', { etapa: 'relatorio', mensagem: 'relatório pronto', relatorio: arq });
+
+  if (op.json) process.stdout.write(JSON.stringify({ versao: VERSAO, relatorio: arq, autorizacao, ...resultado }, null, 2) + '\n');
+  else {
+    const { contagem, achados } = resultado;
+    process.stdout.write(`\n  ${cor.vermelho('P0 ' + contagem.P0)}  ${cor.laranja('P1 ' + contagem.P1)}  ${cor.amarelo('P2 ' + contagem.P2)}  ${cor.cinza(`· ${resultado.requisicoes} requisições`)}\n\n`);
+    const largura = (process.stdout.columns || 100) - 6;
+    for (const a of achados.slice(0, 20)) process.stdout.write(`  ${corPrioridade[a.prioridade](a.prioridade)} ${cortar(`${a.id}  ${a.pacote ? `${a.pacote} ${a.versao}: ` : ''}${a.titulo}`, largura)}\n`);
+    if (!achados.length) process.stdout.write(cor.verde('  Nenhuma falha nas verificações passivas. Isso não prova que o site é seguro: áreas logadas e a lógica do app ficam para a auditoria completa.\n'));
+    process.stdout.write(`\n  Relatório: ${arq}\n\n`);
+  }
+  if (tela) {
+    tela.concluir({ projeto: alvo.host, contagem: resultado.contagem, semPacotes: false, relatorio: arq, relatorioTexto: md, achados: resultado.achados.slice(0, 40).map((a) => ({ prioridade: a.prioridade, componente: a.pacote ? `${a.pacote} ${a.versao}` : a.id, titulo: a.pacote ? a.titulo : a.titulo, correcao: a.corrigida ? `atualizar para ${a.corrigida}` : a.correcao })) });
+    await tela.aguardar();
+  }
+  if (op.falharEm) {
+    const ordem = { P0: 0, P1: 1, P2: 2 };
+    if (resultado.achados.some((a) => ordem[a.prioridade] <= ordem[op.falharEm])) process.exitCode = 2;
+  }
 }
 
 /** `evento [pasta] --chave valor…`: a IA registra o progresso da auditoria completa. */
@@ -463,7 +573,7 @@ async function main() {
     case 'varreduras':
       return comandoVarredura(op);
     case 'pentest':
-      return comandoPentest();
+      return comandoPentest(op);
     case 'ajuda':
       return void process.stdout.write(AJUDA);
     default:

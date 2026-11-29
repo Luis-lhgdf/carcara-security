@@ -7,7 +7,7 @@ import { mascoteSvg } from './tela.mjs';
 import fs from 'node:fs';
 import { lerEventos } from '../lib/eventos.mjs';
 
-const campos = (ev) => ({ ts: ev.ts, agente: ev.agente, tipo: ev.tipo, mensagem: ev.mensagem, escopo: ev.escopo, frente: ev.frente, prioridade: ev.prioridade, titulo: ev.titulo, id: ev.id, correcao: ev.correcao });
+const campos = (ev) => ({ ts: ev.ts, etapa: ev.etapa, agente: ev.agente, tipo: ev.tipo, mensagem: ev.mensagem, escopo: ev.escopo, frente: ev.frente, prioridade: ev.prioridade, titulo: ev.titulo, id: ev.id, correcao: ev.correcao });
 
 /** Texto do relatório para a página mostrar (até 400 KB). */
 function lerRelatorio(arq) {
@@ -69,9 +69,23 @@ const CSS = `
 @media (max-width:760px){.grade{grid-template-columns:1fr}.etapas{grid-auto-flow:row;grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){.barra i,.dist i{transition:none}.gira,.barra.indet i,.pop{animation:none}}`;
 
-const CORPO = (projeto, completa = false) => `
-<div class="wrap" data-modo="${completa ? 'completa' : 'simples'}">
-  <div class="topo"><div class="marca"><div class="disco">${mascoteSvg()}</div><div><h1>${completa ? 'Auditoria de segurança' : 'Verificação das bibliotecas'}</h1><p class="sub" id="sub">${projeto}</p></div></div>
+const ETAPAS_PENTEST = [
+  ['alvo', 'Alvo', 'o site e a página de erro'],
+  ['transporte', 'Transporte', 'HTTPS, TLS, certificado'],
+  ['cabecalhos', 'Cabeçalhos', 'segurança, cookies, CORS'],
+  ['exposicao', 'Exposição', 'arquivos que não deviam estar públicos'],
+  ['versoes', 'Versões', 'falhas conhecidas no que está exposto'],
+  ['relatorio', 'Relatório', 'fora do Git'],
+];
+const TITULOS = { simples: 'Verificação das bibliotecas', completa: 'Auditoria de segurança', pentest: 'Pentest' };
+
+const CORPO = (projeto, modoOuCompleta = false) => {
+  const modo = modoOuCompleta === true ? 'completa' : modoOuCompleta || 'simples';
+  const completa = modo === 'completa';
+  const etapas = modo === 'pentest' ? ETAPAS_PENTEST.map(([id, nome, desc]) => `<div class="etapa" data-e="${id}"><b><span class="ic"></span>${nome}</b><small>${desc}</small><span class="tempo"></span></div>`).join('') : null;
+  return `
+<div class="wrap" data-modo="${modo}">
+  <div class="topo"><div class="marca"><div class="disco">${mascoteSvg()}</div><div><h1>${TITULOS[modo]}</h1><p class="sub" id="sub">${projeto}</p></div></div>
     <span class="pilula" id="estado"><i class="gira"></i><span id="estado-t">preparando…</span></span></div>
   <div class="concluido" id="concluido" hidden>
     <h2><span class="v">✓</span><span id="c-titulo"></span></h2>
@@ -81,12 +95,12 @@ const CORPO = (projeto, completa = false) => `
   </div>
   <div class="relatorio" id="relatorio" hidden></div>
   <div class="barra indet" id="barra" aria-hidden="true"><i id="progresso"></i></div>
-  <div class="etapas" id="etapas">
+  <div class="etapas" id="etapas">${etapas ?? `
     <div class="etapa" data-e="inventario"><b><span class="ic"></span>Inventário</b><small>versões exatas do projeto</small><span class="tempo"></span></div>
     <div class="etapa" data-e="consulta"><b><span class="ic"></span>Consulta</b><small>OSV, endoflife.date</small><span class="tempo"></span></div>
     <div class="etapa" data-e="prioridade"><b><span class="ic"></span>Prioridade</b><small>CISA KEV e EPSS</small><span class="tempo"></span></div>
     ${completa ? '<div class="etapa" data-e="checklist"><b><span class="ic"></span>Checklist</b><small>202 itens e o código, pela IA</small><span class="tempo"></span></div>' : ''}
-    <div class="etapa" data-e="relatorio"><b><span class="ic"></span>Relatório</b><small>fora do Git</small><span class="tempo"></span></div>
+    <div class="etapa" data-e="relatorio"><b><span class="ic"></span>Relatório</b><small>fora do Git</small><span class="tempo"></span></div>`}
   </div>
   <div id="alerta"></div>
   <div class="cartao frentes" id="frentes" hidden><div class="cab"><b id="f-titulo"></b><span class="sub">cada agente percorre uma parte do checklist</span></div><div class="cards" id="cards"></div></div>
@@ -102,11 +116,12 @@ const CORPO = (projeto, completa = false) => `
   <div class="cartao lista" id="lista" hidden><p class="rot" style="margin-top:12px">O que corrigir primeiro</p><table><tbody id="linhas"></tbody></table></div>
   <p class="rodape" id="rodape">Só no seu computador. Não quer a tela? <code>npx carcara-security tela desligar</code></p>
 </div>`;
+};
 
 // roda no navegador; String.raw evita escapar as barras das expressões regulares
 const SCRIPT = String.raw`
-const COMPLETA=document.querySelector('.wrap').dataset.modo==='completa';
-const ORDEM=COMPLETA?['inventario','consulta','prioridade','checklist','relatorio']:['inventario','consulta','prioridade','relatorio'];
+const MODO=document.querySelector('.wrap').dataset.modo;const COMPLETA=MODO==='completa';
+const ORDEM=MODO==='pentest'?['alvo','transporte','cabecalhos','exposicao','versoes','relatorio']:COMPLETA?['inventario','consulta','prioridade','checklist','relatorio']:['inventario','consulta','prioridade','relatorio'];
 const el=id=>document.getElementById(id);
 const fmt=s=>{s=Math.max(0,s);return s<60?s.toFixed(s<10?1:0).replace('.',',')+' s':Math.floor(s/60)+' min '+String(Math.floor(s%60)).padStart(2,'0')+' s'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -114,7 +129,7 @@ const vistos=new Map(),frentes=new Map(),inicioEtapa={},fimEtapa={};
 let atual=-1,t0=null,tUlt=null,ultimoLocal=Date.now(),abertoLocal=Date.now(),acabou=false,resumo=null;const fila=[];let tocando=false;
 // "agora" no relógio dos eventos: o último evento mais o tempo desde que ele chegou
 const agoraEv=()=>tUlt===null?null:tUlt+(Date.now()-ultimoLocal);
-function etapaDo(ev){if(ev.agente==='inventario')return 'inventario';if(ev.agente==='relatorio')return COMPLETA&&ev.escopo!=='auditoria'?'prioridade':'relatorio';if(ev.escopo==='auditoria'||ev.frente||ev.agente==='checklist'||ev.agente==='codigo')return 'checklist';if(/KEV|EPSS/.test(ev.mensagem||''))return 'prioridade';return 'consulta'}
+function etapaDo(ev){if(ev.etapa&&ORDEM.includes(ev.etapa))return ev.etapa;if(ev.agente==='inventario')return 'inventario';if(ev.agente==='relatorio')return COMPLETA&&ev.escopo!=='auditoria'?'prioridade':'relatorio';if(ev.escopo==='auditoria'||ev.frente||ev.agente==='checklist'||ev.agente==='codigo')return 'checklist';if(/KEV|EPSS/.test(ev.mensagem||''))return 'prioridade';return 'consulta'}
 function marcar(e,ts){const i=ORDEM.indexOf(e);if(i<0||i<atual)return;
  if(i>atual){for(let k=Math.max(0,atual);k<i;k++){const n=ORDEM[k];if(inicioEtapa[n]===undefined)inicioEtapa[n]=ts;if(fimEtapa[n]===undefined)fimEtapa[n]=ts}if(inicioEtapa[e]===undefined)inicioEtapa[e]=ts;atual=i}
  desenharEtapas();el('barra').classList.remove('indet');el('progresso').style.width=Math.min(95,(atual+1)*(92/ORDEM.length))+'%'}
@@ -166,9 +181,9 @@ function fim(r){acabou=true;resumo=r;const tFim=tUlt??Date.now();ORDEM.forEach(n
  if(!COMPLETA&&r.achados)listar(r.achados);pintar(r.contagem);
  const seg=t0===null?0:(tFim-t0)/1000,tot=r.contagem.P0+r.contagem.P1+r.contagem.P2;
  el('estado').className='pilula ok';el('estado').textContent='✓ concluída · '+fmt(seg);el('esperando').hidden=true;
- el('c-titulo').textContent=COMPLETA?'Auditoria concluída':'Bibliotecas verificadas';
+ el('c-titulo').textContent=MODO==='pentest'?'Pentest concluído':COMPLETA?'Auditoria concluída':'Bibliotecas verificadas';
  el('c-resumo').textContent=(tot?tot+(tot===1?' achado':' achados')+': '+r.contagem.P0+' P0, '+r.contagem.P1+' P1, '+r.contagem.P2+' P2.':'Nenhuma falha encontrada.')+' Levou '+fmt(seg)+'.'+(COMPLETA&&frentes.size?' '+frentes.size+(frentes.size===1?' agente trabalhou':' agentes trabalharam')+' no checklist.':'');
- el('c-nota').innerHTML=COMPLETA?'O relatório tem o que corrigir e como validar. Pode fechar esta aba quando quiser.':'Isto cobre as bibliotecas e versões. A auditoria completa (código e checklist de 202 itens) é com a sua IA: <code>npx carcara-security auditoria</code>';
+ el('c-nota').innerHTML=MODO==='pentest'?'Teste de fora para dentro, como um atacante veria o site. O relatório traz a correção e como validar cada item. Áreas logadas e a lógica do app ficam para a auditoria completa: <code>npx carcara-security auditoria</code>':COMPLETA?'O relatório tem o que corrigir e como validar. Pode fechar esta aba quando quiser.':'Isto cobre as bibliotecas e versões. A auditoria completa (código e checklist de 202 itens) é com a sua IA: <code>npx carcara-security auditoria</code>';
  el('concluido').hidden=false;el('b-ver').hidden=!r.relatorioTexto;el('b-baixar').hidden=!r.relatorioTexto;el('b-copiar').hidden=!r.relatorio;
  if(r.semPacotes)el('alerta').innerHTML='<div class="alerta">Nenhuma biblioteca foi lida neste projeto: os números não cobrem as dependências. Liste as bibliotecas com versão (requirements.txt, package-lock.json…) ou rode com --stack "pacote 1.2.3".</div>';
  el('rodape').innerHTML='Relatório: <code></code>'+(r.atualizacao?' · <a href="'+esc(r.atualizacao.link)+'">Carcará '+esc(r.atualizacao.versao)+' disponível</a>':'')+'<br>Só no seu computador. Não quer a tela? <code>npx carcara-security tela desligar</code>';el('rodape').querySelector('code').textContent=r.relatorio||'';
@@ -185,7 +200,7 @@ fonte.onmessage=m=>{const d=JSON.parse(m.data);if(d.tipo==='evento')enfileirar({
  * aguardar() resolve quando a página confirmou o resultado, ou quando ninguém abriu a página
  * (20 s) ou depois de 5 min no máximo: assim um agente que rodou o comando não fica preso.
  */
-export async function abrirTelaAnalise({ projeto }) {
+export async function abrirTelaAnalise({ projeto, modo = 'simples' }) {
   const historico = [];
   let resumoFinal = null;
   let conectou = false;
@@ -195,7 +210,7 @@ export async function abrirTelaAnalise({ projeto }) {
   const srv = await iniciarServidorLocal({
     'GET /': (req, res) => {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-      res.end(pagina({ titulo: `Carcará · ${projeto}`, corpo: `<style>${CSS}</style>${CORPO(projeto)}`, script: SCRIPT }));
+      res.end(pagina({ titulo: `Carcará · ${projeto}`, corpo: `<style>${CSS}</style>${CORPO(projeto, modo)}`, script: SCRIPT }));
     },
     'GET /eventos': (req, res, ctx) => {
       conectou = true;
