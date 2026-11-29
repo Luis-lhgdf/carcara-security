@@ -52,3 +52,21 @@ test('trivy: lê o JSON do trivy config', () => {
   assert.deepEqual([a[0].id, a[0].prioridade, a[0].origem, a[0].item], ['AVD-DS-0002', 'P1', 'Dockerfile:12', 'SEC-DEP-05']);
   assert.equal(a[1].prioridade, 'P2');
 });
+
+test('agendar: seletor de pastas', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { listarPastas, atalhosDePastas } = await import('../lib/varreduras.mjs');
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'carcara-teste-'));
+  for (const d of ['loja', 'Api', '.git', 'node_modules', 'docs']) fs.mkdirSync(path.join(raiz, d));
+  fs.writeFileSync(path.join(raiz, 'loja', 'package.json'), '{}');
+  fs.writeFileSync(path.join(raiz, 'Api', 'requirements.txt'), '');
+  const r = listarPastas(raiz);
+  assert.deepEqual(r.pastas.map((p) => p.nome), ['Api', 'docs', 'loja']); // ocultas e node_modules fora, ordem alfabética
+  assert.deepEqual(r.pastas.map((p) => p.stack), ['Python', '', 'Node.js']);
+  assert.equal(r.stack, '', 'a pasta de cima não vira projeto por causa das de dentro');
+  assert.equal(r.pai, path.dirname(raiz));
+  const at = atalhosDePastas('/proj', { home: '/home/a', plataforma: 'linux', existe: (p) => p.endsWith('Documents') });
+  assert.deepEqual(at.map((a) => a.nome), ['Início', 'Documentos', 'Pasta atual']);
+});

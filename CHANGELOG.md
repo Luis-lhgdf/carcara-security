@@ -40,7 +40,9 @@ A CLI avisa quando sai uma versão nova (veja [docs/usar.md](docs/usar.md#atuali
   `npx carcara-security agendar` (`varredura` continua funcionando). Cada projeto escolhe o que
   verificar: bibliotecas, ou bibliotecas + pentest do site (endereço, ambiente e confirmação de que o
   site é da pessoa, guardada com a data; sempre passivo no agendamento). Completo com IA aparece como
-  "em breve".
+  "em breve". A lista começa vazia: os projetos entram um a um por um seletor de pastas na própria
+  tela (atalhos para Início, Documentos, Área de trabalho e unidades; pastas que parecem projeto vêm
+  marcadas), e cada um tem botão para sair da lista.
 - `testes/site-de-teste.mjs`: site local com falhas de propósito (e um "seguro" que responde 200
   para tudo) para testar o pentest sem tocar em site de ninguém.
 

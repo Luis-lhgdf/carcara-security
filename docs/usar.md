@@ -195,7 +195,8 @@ npx carcara-security agendar
 
 Abre uma tela no navegador, só no seu computador, onde você:
 
-- marca os projetos (ela já lista as pastas vizinhas que parecem projeto) ou adiciona outra pasta;
+- adiciona os projetos um a um: **+ Adicionar projeto** abre um seletor de pastas (Início, Documentos,
+  Área de trabalho, unidades), que marca as pastas que parecem projeto; dá também para colar o caminho;
 - escolhe **o que verificar** em cada um:
   - **Bibliotecas**: falhas conhecidas nas versões, sem IA;
   - **Bibliotecas + pentest do site**: informe o endereço do site, o ambiente e confirme que ele é seu
