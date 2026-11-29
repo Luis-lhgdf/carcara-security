@@ -9,6 +9,10 @@
   <img src="https://img.shields.io/badge/depend%C3%AAncias-0-FD4C00" alt="Zero dependências">
 </p>
 
+<p align="center">
+  <a href="https://luisfonseca.com.br/carcara"><b>Veja funcionando →</b></a>
+</p>
+
 # Carcará
 
 **Segurança para o seu projeto.** O Carcará é uma ferramenta agêntica que você instala
@@ -72,14 +76,68 @@ O que **muda só com uma versão nova do Carcará**: o checklist `SEC-*`, as reg
 formatos de arquivo que ele sabe ler. Para não depender de lembrar de rodar, a v0.4 traz uma
 GitHub Action com execução diária.
 
-## Como instalar
+## Usar agora
 
-| Modo | Comando | Para quem |
-|---|---|---|
-| CLI | `npx carcara` | qualquer pessoa com Node 22+ |
-| Plugin do Claude Code | `/plugin marketplace add Luis-lhgdf/carcara-security` e depois `/plugin install carcara@carcara` | quem usa Claude Code |
-| Skill portátil | `npx skills add Luis-lhgdf/carcara-security` | Codex, Cursor e outros agentes |
-| GitHub Action | (v0.4) cron diário, só a parte determinística | CI |
+### Claude Code
+
+```text
+/plugin marketplace add Luis-lhgdf/carcara-security
+/plugin install carcara@carcara
+/carcara
+```
+
+O último comando roda na pasta do projeto: a IA lista as falhas, explica cada uma e propõe a correção.
+
+### Codex, Cursor e outros agentes
+
+```bash
+npx skills add Luis-lhgdf/carcara-security
+```
+
+Ou cole este pedido no agente, com o projeto aberto:
+
+```text
+Rode o Carcará neste projeto: clone https://github.com/Luis-lhgdf/carcara-security numa pasta
+temporária, execute `node <pasta>/cli/carcara.mjs cves .` aqui e me explique os achados P0 e P1
+em palavras simples, com a versão para a qual atualizar.
+```
+
+### GitHub (CI)
+
+Salve em `.github/workflows/carcara.yml`. Roda a cada push e toda segunda, e falha se aparecer um P0:
+
+```yaml
+name: carcara
+on:
+  push:
+  schedule:
+    - cron: "0 9 * * 1"
+permissions:
+  contents: read
+jobs:
+  cves:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: git clone --depth 1 https://github.com/Luis-lhgdf/carcara-security /tmp/carcara
+      - run: node /tmp/carcara/cli/carcara.mjs cves . --falhar-em P0
+```
+
+> Em repositório público, o log do Actions é público e mostra os achados. A Action oficial, com
+> alerta por canal privado, chega na v0.4.
+
+### Terminal
+
+```bash
+git clone https://github.com/Luis-lhgdf/carcara-security
+cd meu-projeto
+node ../carcara-security/cli/carcara.mjs
+```
+
+Node 22 ou mais novo. Quando o pacote estiver no npm, vira só `npx carcara`.
 
 ## Uso rápido
 
