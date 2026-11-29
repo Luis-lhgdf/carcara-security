@@ -30,11 +30,13 @@ O último comando roda na pasta do projeto: a IA lista as falhas, explica cada u
 Prefere skill a plugin? Também funciona no Claude Code:
 
 ```bash
-npx skills add Luis-lhgdf/carcara-security
+npx skills add Luis-lhgdf/carcara-security -g -a claude-code
 ```
 
-Escolha **Claude Code** na lista de agentes. A skill fica em `~/.claude/skills/carcara` (ou em
-`.claude/skills/carcara` no projeto) e o comando é o mesmo: `/carcara`. Sem a ferramenta `skills`,
+A skill fica em `~/.claude/skills/carcara`, vale para todos os projetos, e o comando é o mesmo:
+`/carcara` (abra uma sessão nova do Claude Code para ela aparecer). Sem o `-a claude-code`, o
+instalador pergunta os agentes e o Claude Code vem desmarcado: a skill vai para `.agents/skills`,
+que o Claude Code não lê. Sem a ferramenta `skills`,
 copie a pasta [`skills/carcara`](../skills/carcara) do repositório para um desses lugares.
 
 ## Codex, Cursor e outros agentes
