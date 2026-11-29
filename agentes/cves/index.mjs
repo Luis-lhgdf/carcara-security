@@ -7,6 +7,8 @@ import { inventariarRuntime, interpretarStack, verificarSuporte, FRAMEWORKS } fr
 import { priorizar, ordenar } from '../../lib/prioridade.mjs';
 import { versaoExata } from '../../lib/versao.mjs';
 import { emParalelo } from '../../lib/rede.mjs';
+import { detectar, cobertura } from '../../lib/ferramentas.mjs';
+import { rodarTrivy } from './trivy.mjs';
 
 /**
  * @param {{raiz?: string, stack?: string, registro: {emitir: Function}, usarOsvScanner?: boolean}} op
@@ -150,7 +152,25 @@ export async function executarCves({ raiz, stack, registro, usarOsvScanner = tru
     avisar('cves', `${nomes.length} Action(s) fixada(s) por tag em vez de SHA (${nomes.slice(0, 5).join(', ')}${nomes.length > 5 ? '…' : ''}); tag pode ser movida por quem controla o repositório da Action`);
   }
 
-  const achados = ordenar([...achadosCve, ...achadosSuporte]);
+  // ---------- Trivy (opcional): Dockerfile e docker-compose ----------
+  const usadas = {};
+  if (osv && fonte === 'osv-scanner') usadas['osv-scanner'] = osv.versao;
+  const contexto = { arquivos: arquivos.map((a) => a.split('\\').join('/')), lockfiles: locks.length };
+  let achadosTrivy = [];
+  const trivy = raiz && cobertura('bibliotecas', contexto).some((c) => c.id === 'trivy') ? detectar('trivy') : null;
+  if (trivy) {
+    emitir('cves', 'progresso', { mensagem: `Trivy ${trivy.versao}: conferindo Dockerfile e docker-compose` });
+    try {
+      achadosTrivy = rodarTrivy(trivy.exe, raiz);
+      usadas.trivy = trivy.versao;
+      emitir('cves', 'progresso', { mensagem: `Trivy: ${achadosTrivy.length} problema(s) de configuração` });
+    } catch (e) {
+      avisar('cves', `Trivy falhou: ${e.message}`);
+    }
+  }
+  const quadro = raiz ? cobertura('bibliotecas', contexto, usadas) : [];
+
+  const achados = ordenar([...achadosCve, ...achadosSuporte, ...achadosTrivy]);
   for (const a of achados) {
     emitir('cves', 'achado', {
       prioridade: a.prioridade,
@@ -169,6 +189,7 @@ export async function executarCves({ raiz, stack, registro, usarOsvScanner = tru
   return {
     fonte,
     osvScanner: osv?.versao || null,
+    cobertura: quadro,
     inventario: {
       lockfiles: locks.map((l) => ({ caminho: l.caminho, ecossistema: l.ecossistema, leitorProprio: !!l.ler })),
       pacotes: pacotesReserva.length,

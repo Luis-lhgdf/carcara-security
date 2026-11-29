@@ -38,6 +38,7 @@ const CSS = `
 .concluido{border:1px solid #2F4A2E;background:#0C150B;border-radius:12px;padding:18px 20px;display:grid;gap:12px}
 .concluido h2{margin:0;font-size:21px;font-weight:600;display:flex;align-items:center;gap:10px}.concluido h2 .v{color:var(--verde);font-size:22px}
 .concluido p{margin:0;color:var(--tinta2);font-size:14.5px}.concluido .nota{color:var(--apagado);font-size:13.5px}.concluido .nota code{color:var(--ceu-t);font-family:var(--mono)}
+.cob{border-top:1px solid #2F4A2E;padding-top:12px;display:grid;gap:6px;font-size:13.5px}.cob b{font-size:12px;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--apagado)}.cob .u{color:var(--verde)}.cob .f{color:var(--amarelo)}.cob code{font-family:var(--mono);font-size:12.5px;color:var(--ceu-t);word-break:break-all}
 .botoes{display:flex;gap:8px;flex-wrap:wrap}.botao{font:600 13.5px var(--sans);border-radius:999px;padding:9px 16px;cursor:pointer;border:1px solid var(--fio);background:none;color:var(--tinta)}
 .botao.prim{background:var(--tinta);color:#000;border-color:var(--tinta)}.botao:hover{border-color:var(--apagado)}.botao.prim:hover{background:#fff}
 .relatorio{border:1px solid var(--fio);border-radius:12px;background:var(--tela);padding:8px 22px 18px;max-height:70vh;overflow:auto;font-size:14.5px;line-height:1.6}
@@ -92,6 +93,7 @@ const CORPO = (projeto, modoOuCompleta = false) => {
     <p id="c-resumo"></p>
     <div class="botoes"><button class="botao prim" type="button" id="b-ver">Ver relatório</button><button class="botao" type="button" id="b-copiar">Copiar caminho</button><button class="botao" type="button" id="b-baixar">Baixar .md</button></div>
     <p class="nota" id="c-nota"></p>
+    <div class="cob" id="c-cob" hidden></div>
   </div>
   <div class="relatorio" id="relatorio" hidden></div>
   <div class="barra indet" id="barra" aria-hidden="true"><i id="progresso"></i></div>
@@ -153,7 +155,7 @@ function cards(){if(!frentes.size)return;el('frentes').hidden=false;const fs=[..
 function enfileirar(item){fila.push(item);if(!tocando)tocar()}
 // a primeira rodada (bibliotecas) chega toda de uma vez: toca em ritmo de leitura; depois, na hora
 function tocar(){const item=fila.shift();if(!item){tocando=false;return}tocando=true;item.ev?evento(item.ev):fim(item.resumo);setTimeout(tocar,item.ev?(fila.length>40?40:160):0)}
-function evento(ev){const ts=Date.parse(ev.ts);if(t0===null)t0=ts;tUlt=ts;ultimoLocal=Date.now();frente(ev);marcar(etapaDo(ev),ts);if(ev.tipo==='achado')return achado(ev);
+function evento(ev){if(COMPLETA&&ev.agente==='pentest'&&!ev.frente)ev.frente='pentest do site';if(COMPLETA&&ev.agente==='relatorio'&&ev.etapa==='relatorio'&&ev.escopo!=='auditoria')return;const ts=Date.parse(ev.ts);if(t0===null)t0=ts;tUlt=ts;ultimoLocal=Date.now();frente(ev);marcar(etapaDo(ev),ts);if(ev.tipo==='achado')return achado(ev);
  const p=document.createElement('p');const aviso=ev.tipo==='aviso';const bases=/OSV|KEV|EPSS|endoflife/.test(ev.mensagem||'');
  p.innerHTML='<span class="t">'+fmt((ts-t0)/1000)+'</span><span class="'+(aviso?'aviso':ev.frente?'fr':bases?'bases':'')+'"></span>';
  p.lastChild.textContent=(ev.frente?'['+ev.frente+'] ':'')+(aviso?'aviso: ':'')+(ev.mensagem||(ev.tipo==='fim'?'frente concluída':ev.tipo==='inicio'?'começou':ev.tipo));el('log').appendChild(p);el('log').scrollTop=1e9}
@@ -185,6 +187,7 @@ function fim(r){acabou=true;resumo=r;const tFim=tUlt??Date.now();ORDEM.forEach(n
  el('c-resumo').textContent=(tot?tot+(tot===1?' achado':' achados')+': '+r.contagem.P0+' P0, '+r.contagem.P1+' P1, '+r.contagem.P2+' P2.':'Nenhuma falha encontrada.')+' Levou '+fmt(seg)+'.'+(COMPLETA&&frentes.size?' '+frentes.size+(frentes.size===1?' agente trabalhou':' agentes trabalharam')+' no checklist.':'');
  el('c-nota').innerHTML=MODO==='pentest'?'Teste de fora para dentro, como um atacante veria o site. O relatório traz a correção e como validar cada item. Áreas logadas e a lógica do app ficam para a auditoria completa: <code>npx carcara-security auditoria</code>':COMPLETA?'O relatório tem o que corrigir e como validar. Pode fechar esta aba quando quiser.':'Isto cobre as bibliotecas e versões. A auditoria completa (código e checklist de 202 itens) é com a sua IA: <code>npx carcara-security auditoria</code>';
  el('concluido').hidden=false;el('b-ver').hidden=!r.relatorioTexto;el('b-baixar').hidden=!r.relatorioTexto;el('b-copiar').hidden=!r.relatorio;
+ if(r.cobertura&&r.cobertura.length){el('c-cob').hidden=false;el('c-cob').innerHTML='<b>Cobertura</b>'+r.cobertura.map(c=>c.usada?'<div><span class="u">✓</span> '+esc(c.nome)+' '+esc(c.versao)+' <span class="sub">· '+esc(c.para)+'</span></div>':'<div><span class="f">–</span> '+esc(c.nome)+' não instalado <span class="sub">('+esc(c.motivo)+')</span><br><span class="sub">instalar:</span> <code>'+esc(c.instalar)+'</code></div>').join('')}
  if(r.semPacotes)el('alerta').innerHTML='<div class="alerta">Nenhuma biblioteca foi lida neste projeto: os números não cobrem as dependências. Liste as bibliotecas com versão (requirements.txt, package-lock.json…) ou rode com --stack "pacote 1.2.3".</div>';
  el('rodape').innerHTML='Relatório: <code></code>'+(r.atualizacao?' · <a href="'+esc(r.atualizacao.link)+'">Carcará '+esc(r.atualizacao.versao)+' disponível</a>':'')+'<br>Só no seu computador. Não quer a tela? <code>npx carcara-security tela desligar</code>';el('rodape').querySelector('code').textContent=r.relatorio||'';
  cards();window.scrollTo({top:0,behavior:'smooth'});api('/recebido',{method:'POST'}).catch(()=>{})}

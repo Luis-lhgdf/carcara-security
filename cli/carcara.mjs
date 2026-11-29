@@ -18,8 +18,10 @@ import { verificarVersaoNova } from '../lib/atualizacao.mjs';
 import { abrirTelaAnalise, abrirTelaAuditoria } from './tela-analise.mjs';
 import { validarAlvo, podeRodar, executarPentest } from '../agentes/pentest/index.mjs';
 import { montarRelatorioPentest, gravarRelatorioPentest } from '../agentes/pentest/relatorio.mjs';
+import { FERRAMENTAS, ferramenta, detectar, receitaDeInstalacao, comoInstalar } from '../lib/ferramentas.mjs';
 import { arquivoEventos, pastaCarcara, TIPOS } from '../lib/eventos.mjs';
 import { abrirTelaVarreduras } from './tela-varreduras.mjs';
+import { abrirTelaConfig } from './tela-config.mjs';
 import { rodarVarreduras } from '../lib/varreduras.mjs';
 import { motivoSemTela, gravarPreferencia } from '../lib/preferencias.mjs';
 
@@ -30,18 +32,20 @@ const AJUDA = `
 ${cor.laranja(cor.negrito('carcara-security'))} ${VERSAO} — segurança do seu projeto
 
 ${cor.negrito('Uso')}
-  npx carcara-security                     tela inicial (interativa)
-  npx carcara-security cves [pasta]        CVEs das libs e runtimes (funciona sem IA)
+  npx carcara-security                     menu (cada opção abre uma tela no navegador)
+  npx carcara-security auditoria [pasta]   completo: bibliotecas, código, checklist e pentest, com a sua IA
+  npx carcara-security cves [pasta]        bibliotecas: falhas conhecidas nas versões (sem IA)
+  npx carcara-security pentest <url>       pentest: o site no ar visto de fora, só leitura por padrão
+  npx carcara-security varredura           varreduras agendadas: projetos, frequência e horário
+  npx carcara-security configuracoes       configurações: tela, aviso de versão e ferramentas
+
+${cor.negrito('Outros comandos')}
   npx carcara-security cves --stack "Laravel 10.48.2, PHP 8.2, MySQL 8"
-  npx carcara-security monitor [pasta]     acompanha os agentes em tempo real
-  npx carcara-security varredura           varreduras agendadas: escolha projetos e horário numa tela
-  npx carcara-security agente             instruções completas para o seu agente de IA (Claude Code, Codex, Cursor)
+  npx carcara-security ferramentas         o que está instalado (osv-scanner, Trivy, Nuclei…) e como instalar
   npx carcara-security tela desligar       não abre mais a tela no navegador (tela ligar volta)
+  npx carcara-security agente              instruções completas para o seu agente de IA
   npx carcara-security acompanhar [pasta]  tela da auditoria completa (a IA escreve com o comando evento)
-  npx carcara-security evento [pasta] --tipo achado --prioridade P1 --titulo "…" --correcao "…" --id SEC-X
-                                           registra um passo da auditoria feita pela IA (para a tela)
-  npx carcara-security auditoria [pasta]   auditoria completa: abre o seu Claude Code ou Codex com o pedido pronto
-  npx carcara-security pentest <url>       o site visto de fora: só leitura por padrão, pede confirmação de que é seu
+  npx carcara-security evento [pasta] --tipo achado --prioridade P1 --titulo "…" --correcao "…"
   Instalado (npm install -g carcara-security), é só "carcara-security" no lugar de "npx carcara-security".
 
 ${cor.negrito('Opções de pentest')}
@@ -73,6 +77,7 @@ function analisarArgs(argv) {
     else if (a === '--ambiente') op.ambiente = String(argv[++i] || '').toLowerCase().replace('produção', 'producao');
     else if (a === '--autorizo') op.autorizo = argv[++i];
     else if (a === '--pasta') op.pasta = argv[++i];
+    else if (a === '--instalar') op.instalar = String(argv[++i] || '').toLowerCase();
     else if (a === '--rodar') op.rodar = true;
     else if (a === '--sem-osv-scanner') op.semOsvScanner = true;
     else if (a === '--stack') op.stack = argv[++i];
@@ -160,7 +165,8 @@ async function comandoCves(op, { silencioso = false } = {}) {
       process.stdout.write(cor.amarelo('  Atenção: nenhuma biblioteca foi lida neste projeto. Os números acima não cobrem as dependências.\n'));
       process.stdout.write(cor.cinza('  Liste as bibliotecas com versão (requirements.txt, package-lock.json…) ou use --stack "pacote 1.2.3".\n'));
     } else if (!achados.length) process.stdout.write(cor.verde('  Nenhuma vulnerabilidade conhecida nas versões encontradas.\n'));
-    process.stdout.write(`\n  Relatório: ${arq}\n`);
+    process.stdout.write(`\n  Relatório: ${arq}\n\n`);
+    escreverCobertura(resultado.cobertura);
     if (!ia) process.stdout.write(cor.cinza('  Sem IA detectada: relatório sem camada explicativa.\n'));
     process.stdout.write('\n' + avisoDeVersao(await versaoNova));
   }
@@ -176,6 +182,7 @@ async function comandoCves(op, { silencioso = false } = {}) {
       semPacotes: !!resultado.inventario?.semPacotes,
       relatorio: arq,
       relatorioTexto: md,
+      cobertura: resultado.cobertura,
       atualizacao: await versaoNova,
       achados: resultado.achados.slice(0, 12).map((a) => ({
         prioridade: a.prioridade,
@@ -199,58 +206,6 @@ function resumoProjeto(raiz) {
   return [...ecos, ...extras].join(', ') || 'nenhum manifesto reconhecido';
 }
 
-async function telaInicial(op) {
-  const raiz = resolverPasta(op._[0]);
-  const versaoNova = verificarVersaoNova(VERSAO, { tempoLimiteMs: 1500 });
-  const ia = detectarIa();
-  const info = [
-    '',
-    cor.laranja(cor.negrito('CARCARÁ')) + cor.cinza(` ${VERSAO}`),
-    cor.cinza('CVEs das libs · análise de código · pentest'),
-    '',
-    `${cor.cinza('projeto')}  ${cor.negrito(path.basename(raiz))} ${cor.cinza('(' + resumoProjeto(raiz) + ')')}`,
-    `${cor.cinza('IA')}       ${ia ? cor.verde(ia.rotulo) : cor.amarelo('nenhuma (a parte de CVEs funciona sem IA)')}`,
-  ];
-  const desenho = mascote();
-  const texto = desenho.length ? [...Array(Math.max(0, Math.floor((desenho.length - info.length) / 2))).fill(''), ...info] : info;
-  process.stdout.write('\n' + lado(desenho.map((l) => '  ' + l), texto, desenho.length ? 30 : 2) + '\n\n');
-  process.stdout.write(avisoDeVersao(await versaoNova));
-  const opcoes = [
-    ['1', 'Auditoria completa', 'CVEs + código + checklist, com a sua IA (Enter)'],
-    ['2', 'Só CVEs das libs', 'rápido, funciona sem IA'],
-    ['3', 'Pentest', 'o site visto de fora, só leitura'],
-    ['4', 'Abrir monitor', ''],
-  ];
-  for (const [k, t, d] of opcoes) process.stdout.write(`  ${cor.laranja('[' + k + ']')} ${t.padEnd(20)} ${cor.cinza(d)}\n`);
-  process.stdout.write(cor.cinza('\n  [q] sair\n\n'));
-
-  // Enter escolhe a opção 1; tecla que não é opção pergunta de novo (antes, saía sem fazer nada)
-  let tecla = await lerTecla();
-  const ENTER = ['\r', '\n'];
-  while (!['1', '2', '3', '4', 'q', '\u001b', ...ENTER].includes(tecla)) {
-    process.stdout.write(cor.cinza('  Escolha 1, 2, 3 ou 4 (Enter = 1, q = sair)\n'));
-    tecla = await lerTecla();
-  }
-  if (ENTER.includes(tecla)) tecla = '1';
-  const opAlvo = { ...op, _: ['cves', raiz] };
-  switch (tecla) {
-    case '1':
-      await comandoAuditoria(opAlvo);
-      break;
-    case '2':
-      await comandoCves(opAlvo);
-      break;
-    case '3':
-      await comandoPentest({ ...op, _: ['pentest'] });
-      break;
-    case '4':
-      abrirMonitor(raiz);
-      break;
-    default:
-      process.stdout.write('\n');
-  }
-}
-
 function lerTecla() {
   return new Promise((resolve) => {
     const stdin = process.stdin;
@@ -265,9 +220,88 @@ function lerTecla() {
   });
 }
 
+async function telaInicial(op) {
+  const raiz = resolverPasta(op._[0]);
+  const versaoNova = verificarVersaoNova(VERSAO, { tempoLimiteMs: 1500 });
+  const ia = detectarIa();
+  const info = [
+    '',
+    cor.laranja(cor.negrito('CARCARÁ')) + cor.cinza(` ${VERSAO}`),
+    cor.cinza('bibliotecas · código · pentest · varreduras'),
+    '',
+    `${cor.cinza('projeto')}  ${cor.negrito(path.basename(raiz))} ${cor.cinza('(' + resumoProjeto(raiz) + ')')}`,
+    `${cor.cinza('IA')}       ${ia ? cor.verde(ia.rotulo) : cor.amarelo('nenhuma (bibliotecas e pentest funcionam sem IA)')}`,
+  ];
+  const desenho = mascote();
+  const texto = desenho.length ? [...Array(Math.max(0, Math.floor((desenho.length - info.length) / 2))).fill(''), ...info] : info;
+  process.stdout.write('\n' + lado(desenho.map((l) => '  ' + l), texto, desenho.length ? 30 : 2) + '\n\n');
+  process.stdout.write(avisoDeVersao(await versaoNova));
+  const opcoes = [
+    ['1', 'Completo', 'tudo: bibliotecas, código, checklist e pentest do site, com a sua IA (Enter)'],
+    ['2', 'Bibliotecas', 'falhas conhecidas nas bibliotecas e versões (sem IA)'],
+    ['3', 'Pentest', 'o site no ar visto de fora, só leitura'],
+    ['4', 'Varreduras', 'verificações automáticas: projetos, frequência e horário'],
+    ['5', 'Configurações', 'tela, aviso de versão e ferramentas'],
+  ];
+  for (const [k, t, d] of opcoes) process.stdout.write(`  ${cor.laranja('[' + k + ']')} ${t.padEnd(15)} ${cor.cinza(d)}\n`);
+  process.stdout.write(cor.cinza('\n  [q] sair   ·   cada opção abre uma tela no navegador\n\n'));
+
+  // Enter escolhe a opção 1; tecla que não é opção pergunta de novo
+  let tecla = await lerTecla();
+  const ENTER = ['\r', '\n'];
+  while (!['1', '2', '3', '4', '5', 'q', '\u001b', ...ENTER].includes(tecla)) {
+    process.stdout.write(cor.cinza('  Escolha de 1 a 5 (Enter = 1, q = sair)\n'));
+    tecla = await lerTecla();
+  }
+  if (ENTER.includes(tecla)) tecla = '1';
+  switch (tecla) {
+    case '1':
+      return comandoAuditoria({ ...op, _: ['auditoria', raiz] });
+    case '2':
+      return comandoCves({ ...op, _: ['cves', raiz] });
+    case '3':
+      return comandoPentest({ ...op, _: ['pentest'] });
+    case '4':
+      return comandoVarredura({ ...op, _: ['varredura', raiz] });
+    case '5':
+      return comandoConfiguracoes(op);
+    default:
+      process.stdout.write('\n');
+  }
+}
+
+/** Pergunta o site, se é da pessoa e o ambiente. Devolve null se ela pular ou não confirmar. */
+async function perguntarSite(textoPergunta) {
+  const endereco = await lerLinha(textoPergunta);
+  if (!endereco) return null;
+  let alvo;
+  try {
+    alvo = validarAlvo(endereco);
+  } catch (e) {
+    process.stdout.write(cor.amarelo(`  ${e.message}: sigo sem o pentest.\n`));
+    return null;
+  }
+  process.stdout.write(`\n  ${cor.negrito(alvo.host)} é seu, ou você tem autorização por escrito de quem é dono?\n  ${cor.cinza('Testar site de outra pessoa sem autorização é crime (Lei 12.737/2012).')}\n  ${cor.laranja('[s]')} sim  ${cor.laranja('[n]')} não\n`);
+  if (String(await lerTecla()).toLowerCase() !== 's') {
+    process.stdout.write(cor.cinza('  Sem confirmação: sigo sem o pentest.\n'));
+    return null;
+  }
+  let ambiente = alvo.local ? 'local' : null;
+  if (!ambiente) {
+    process.stdout.write(`\n  Que ambiente é este?  ${cor.laranja('[1]')} produção  ${cor.laranja('[2]')} staging/homologação  ${cor.laranja('[3]')} local\n`);
+    ambiente = { 1: 'producao', 2: 'staging', 3: 'local' }[await lerTecla()] || 'producao';
+  }
+  return { alvo, ambiente };
+}
+
 /** O pedido que abre a auditoria completa num agente: ele lê as instruções pelo comando `agente`. */
-const PEDIDO_AUDITORIA =
-  'Faça a auditoria completa de segurança deste projeto com o Carcará: rode `npx -y carcara-security agente` nesta pasta e siga as instruções que ele mostrar (a pessoa já escolheu a auditoria completa: pule o menu).';
+function pedidoCompleto(site) {
+  const base =
+    'Faça a auditoria completa de segurança deste projeto com o Carcará: rode `npx -y carcara-security agente` nesta pasta e siga as instruções que ele mostrar (a pessoa já escolheu a auditoria completa: pule o menu).';
+  if (!site) return base + ' Não há site no ar para o pentest.';
+  return `${base} Inclua o pentest passivo do site ${site.alvo.url.href}: a pessoa já confirmou que o site é dela, ambiente ${site.ambiente}. Rode com --sou-responsavel --ambiente ${site.ambiente}.`;
+}
+const PEDIDO_AUDITORIA = pedidoCompleto(null);
 
 /** Agentes de IA de terminal que dá para abrir com um pedido inicial. */
 function agentesDisponiveis() {
@@ -284,6 +318,7 @@ function perguntar(texto) {
   return lerTecla();
 }
 
+/** Completo: bibliotecas + código + checklist (com a IA) + pentest do site, se houver. */
 async function comandoAuditoria(op) {
   const raiz = resolverPasta(op._[1]);
   // dentro de um agente (pedido colado, skill): quem conduz a auditoria é ele
@@ -292,19 +327,15 @@ async function comandoAuditoria(op) {
     process.stdout.write(`\n  Para a auditoria completa (código + checklist de 202 itens), o agente segue: npx -y carcara-security agente\n`);
     return;
   }
+  process.stdout.write(['', cor.negrito('  Completo: bibliotecas, código, checklist de 202 itens e pentest do site'), cor.cinza('  Duas perguntas antes de começar.'), ''].join('\n') + '\n');
+  const site = await perguntarSite(`  Este projeto tem um site no ar para o pentest? Cole o endereço ${cor.cinza('(Enter para pular)')}: `);
   const agentes = agentesDisponiveis();
   if (!agentes.length) {
-    await comandoCves(op);
+    // sem IA: o que dá para fazer sem ela, com tela, e o pedido para a parte que precisa dela
+    await comandoCves({ ...op, _: ['cves', raiz] });
+    if (site) await comandoPentest({ ...op, _: ['pentest', site.alvo.url.href], souResponsavel: true, ambiente: site.ambiente, pasta: raiz });
     process.stdout.write(
-      [
-        '',
-        cor.negrito('  Auditoria completa: código + checklist de 202 itens'),
-        '  Essa parte precisa de um agente de IA (Claude Code, Codex, Cursor…). Abra o seu na pasta',
-        '  do projeto e cole:',
-        '',
-        `  ${cor.laranja(PEDIDO_AUDITORIA)}`,
-        '',
-      ].join('\n') + '\n',
+      ['', cor.negrito('  Falta a parte que precisa de IA: código e checklist de 202 itens'), '  Abra o seu agente (Claude Code, Codex, Cursor…) na pasta do projeto e cole:', '', `  ${cor.laranja(pedidoCompleto(site))}`, ''].join('\n') + '\n',
     );
     return;
   }
@@ -312,25 +343,45 @@ async function comandoAuditoria(op) {
   process.stdout.write(
     [
       '',
-      cor.negrito('  Auditoria completa: bibliotecas + código + checklist de 202 itens'),
-      `  Vou abrir o ${a.nome} nesta pasta com o pedido pronto. Ele conduz a auditoria, abre a tela no`,
-      '  navegador e pergunta antes de mudar qualquer arquivo. Usa a sua assinatura (gasta tokens).',
+      `  Vou abrir o ${a.nome} nesta pasta com o pedido pronto. Ele conduz tudo, abre a tela da auditoria`,
+      `  no navegador${site ? ', roda o pentest de ' + site.alvo.host : ''} e pergunta antes de mudar qualquer arquivo. Usa a sua assinatura (gasta tokens).`,
       '',
     ].join('\n') + '\n',
   );
   const outras = agentes.slice(1).map((x, i) => `[${i + 2}] ${x.nome}  `).join('');
-  let k = String(await perguntar(`  ${cor.laranja('[1]')} abrir o ${a.nome} (Enter)  ${outras}${cor.laranja('[b]')} só bibliotecas (sem IA)  ${cor.cinza('[q] sair')}\n`)).toLowerCase();
-  if (k === '\r' || k === '\n') k = '1'; // Enter abre o primeiro agente
+  let k = String(await perguntar(`  ${cor.laranja('[1]')} abrir o ${a.nome} (Enter)  ${outras}${cor.laranja('[b]')} só o que roda sem IA  ${cor.cinza('[q] sair')}\n`)).toLowerCase();
+  if (k === '\r' || k === '\n') k = '1';
+  if (k === 'b') {
+    await comandoCves({ ...op, _: ['cves', raiz] });
+    if (site) await comandoPentest({ ...op, _: ['pentest', site.alvo.url.href], souResponsavel: true, ambiente: site.ambiente, pasta: raiz });
+    return;
+  }
   const escolhido = k === '1' ? a : agentes[Number(k) - 1];
-  if (k === 'b') return void (await comandoCves(op));
   if (!escolhido) return void process.stdout.write('\n');
+  const pedido = pedidoCompleto(site);
   process.stdout.write(cor.cinza(`\n  Abrindo o ${escolhido.nome}…\n\n`));
   // .cmd/.bat (instalado pelo npm no Windows) só roda pelo cmd: o pedido vai entre aspas, e ele não tem aspas
   const porCmd = /\.(cmd|bat)$/i.test(escolhido.exe);
   const r = porCmd
-    ? spawnSync('cmd.exe', ['/d', '/s', '/c', `""${escolhido.exe}" "${PEDIDO_AUDITORIA}""`], { cwd: raiz, stdio: 'inherit', windowsVerbatimArguments: true })
-    : spawnSync(escolhido.exe, [PEDIDO_AUDITORIA], { cwd: raiz, stdio: 'inherit' });
-  if (r.error) process.stdout.write(cor.amarelo(`  Não consegui abrir o ${escolhido.nome}: ${r.error.message}. Abra-o na pasta e cole:\n  ${PEDIDO_AUDITORIA}\n`));
+    ? spawnSync('cmd.exe', ['/d', '/s', '/c', `""${escolhido.exe}" "${pedido}""`], { cwd: raiz, stdio: 'inherit', windowsVerbatimArguments: true })
+    : spawnSync(escolhido.exe, [pedido], { cwd: raiz, stdio: 'inherit' });
+  if (r.error) process.stdout.write(cor.amarelo(`  Não consegui abrir o ${escolhido.nome}: ${r.error.message}. Abra-o na pasta e cole:\n  ${pedido}\n`));
+}
+
+/** Configurações numa tela do navegador. */
+async function comandoConfiguracoes() {
+  let varreduras = null;
+  const tela = await abrirTelaConfig({
+    versao: VERSAO,
+    abrirVarreduras: async () => {
+      varreduras ??= await abrirTelaVarreduras({ analisar: analisarEmSilencio, cli: fileURLToPath(import.meta.url), versao: VERSAO, pastaAtual: process.cwd() });
+      return varreduras.url;
+    },
+  });
+  process.stdout.write(`\n  ${cor.laranja(cor.negrito('Carcará · configurações'))}\n  Tela aberta no navegador: ${tela.url}\n  ${cor.cinza('Só no seu computador. Feche com Ctrl+C (ou ela fecha sozinha depois de 15 min parada).')}\n\n`);
+  process.on('SIGINT', () => Promise.all([tela.fechar(), varreduras?.fechar()]).then(() => process.exit(0)));
+  await tela.aguardar();
+  await varreduras?.fechar();
 }
 
 /** Verificação simples de um projeto, sem saída no terminal (varreduras agendadas). */
@@ -459,15 +510,72 @@ async function comandoPentest(op) {
     for (const a of achados.slice(0, 20)) process.stdout.write(`  ${corPrioridade[a.prioridade](a.prioridade)} ${cortar(`${a.id}  ${a.pacote ? `${a.pacote} ${a.versao}: ` : ''}${a.titulo}`, largura)}\n`);
     if (!achados.length) process.stdout.write(cor.verde('  Nenhuma falha nas verificações passivas. Isso não prova que o site é seguro: áreas logadas e a lógica do app ficam para a auditoria completa.\n'));
     process.stdout.write(`\n  Relatório: ${arq}\n\n`);
+    escreverCobertura(resultado.cobertura);
   }
   if (tela) {
-    tela.concluir({ projeto: alvo.host, contagem: resultado.contagem, semPacotes: false, relatorio: arq, relatorioTexto: md, achados: resultado.achados.slice(0, 40).map((a) => ({ prioridade: a.prioridade, componente: a.pacote ? `${a.pacote} ${a.versao}` : a.id, titulo: a.pacote ? a.titulo : a.titulo, correcao: a.corrigida ? `atualizar para ${a.corrigida}` : a.correcao })) });
+    tela.concluir({ projeto: alvo.host, cobertura: resultado.cobertura, contagem: resultado.contagem, semPacotes: false, relatorio: arq, relatorioTexto: md, achados: resultado.achados.slice(0, 40).map((a) => ({ prioridade: a.prioridade, componente: a.pacote ? `${a.pacote} ${a.versao}` : a.id, titulo: a.pacote ? a.titulo : a.titulo, correcao: a.corrigida ? `atualizar para ${a.corrigida}` : a.correcao })) });
     await tela.aguardar();
   }
   if (op.falharEm) {
     const ordem = { P0: 0, P1: 1, P2: 2 };
     if (resultado.achados.some((a) => ordem[a.prioridade] <= ordem[op.falharEm])) process.exitCode = 2;
   }
+}
+
+/** Quadro "Cobertura" no terminal: o que rodou e o que faria diferença instalar. */
+function escreverCobertura(linhas) {
+  if (!linhas?.length) return;
+  process.stdout.write(cor.negrito('  Cobertura\n'));
+  for (const l of linhas) {
+    if (l.usada) process.stdout.write(`  ${cor.verde('✓')} ${l.nome} ${cor.cinza(l.versao)}\n`);
+    else process.stdout.write(`  ${cor.amarelo('–')} ${l.nome} não instalado ${cor.cinza(`(${l.motivo})`)}\n    ${cor.cinza('instalar:')} ${l.instalar}\n`);
+  }
+  process.stdout.write('\n');
+}
+
+/** `ferramentas`: o que está instalado, para que serve e como instalar; `--instalar <id>` com confirmação. */
+async function comandoFerramentas(op) {
+  const alvo = op.instalar;
+  if (alvo) {
+    const f = ferramenta(alvo);
+    if (!f || f.futura) {
+      process.stderr.write(cor.vermelho(`  ${f ? `${f.nome} ainda não é usado pelo Carcará (chega na ${f.desde})` : `ferramenta desconhecida: ${alvo}`}\n`));
+      process.exitCode = 64;
+      return;
+    }
+    const ja = detectar(f.id);
+    if (ja) return void process.stdout.write(`  ${f.nome} ${ja.versao} já está instalado (${ja.exe}).\n`);
+    const r = receitaDeInstalacao(f.id);
+    if (!r) {
+      process.stdout.write(`  Nenhum gerenciador de pacotes que instale o ${f.nome} foi encontrado aqui.\n  Baixe pela página oficial: ${f.pagina}\n`);
+      return;
+    }
+    process.stdout.write(`\n  Vou rodar: ${cor.laranja(r.cmd)}\n  ${cor.cinza(r.oficial ? 'Método oficial do projeto.' : 'Pacote mantido pela comunidade, não pelo projeto.')} ${cor.cinza('Fonte: ' + f.repo)}\n`);
+    if (!process.stdin.isTTY || !process.stdout.isTTY) {
+      process.stdout.write('  Sem terminal para confirmar: rode o comando acima você mesmo.\n');
+      return;
+    }
+    process.stdout.write(`  Instalar agora? ${cor.laranja('[s]')} sim  ${cor.laranja('[n]')} não\n`);
+    if (String(await lerTecla()).toLowerCase() !== 's') return void process.stdout.write('  Nada foi instalado.\n');
+    const res = spawnSync(r.cmd, { stdio: 'inherit', shell: true });
+    const depois = detectar(f.id);
+    process.stdout.write(depois ? cor.verde(`\n  ${f.nome} ${depois.versao} instalado.\n`) : cor.amarelo(`\n  O comando terminou (código ${res.status}), mas o ${f.nome} ainda não aparece no PATH. Abra um terminal novo e rode de novo.\n`));
+    return;
+  }
+
+  const linhas = FERRAMENTAS.map((f) => ({ f, d: f.futura ? null : detectar(f.id) }));
+  if (op.json) return void process.stdout.write(JSON.stringify(linhas.map(({ f, d }) => ({ id: f.id, nome: f.nome, etapa: f.etapa, para: f.para, instalada: !!d, versao: d?.versao || null, futura: !!f.futura, desde: f.desde, instalar: f.futura ? null : comoInstalar(f.id), repo: f.repo })), null, 2) + '\n');
+  process.stdout.write(`\n  ${cor.laranja(cor.negrito('Carcará · ferramentas'))}\n  ${cor.cinza('Tudo funciona sem elas. Instaladas, aumentam a cobertura. O Carcará nunca instala sozinho.')}\n`);
+  const etapas = [['bibliotecas', 'Bibliotecas'], ['pentest', 'Pentest'], ['código', 'Código']];
+  for (const [etapa, titulo] of etapas) {
+    process.stdout.write(`\n  ${cor.negrito(titulo)}\n`);
+    for (const { f, d } of linhas.filter((x) => x.f.etapa === etapa)) {
+      const estado = f.futura ? cor.cinza(`em breve (${f.desde})`) : d ? cor.verde(`✓ ${d.versao}`) : cor.amarelo('não instalado');
+      process.stdout.write(`  ${f.nome.padEnd(12)} ${estado}\n  ${''.padEnd(12)} ${cor.cinza(f.para)}\n`);
+      if (!f.futura && !d) process.stdout.write(`  ${''.padEnd(12)} ${cor.cinza('instalar:')} ${comoInstalar(f.id)}  ${cor.cinza(`ou npx carcara-security ferramentas --instalar ${f.id}`)}\n`);
+    }
+  }
+  process.stdout.write('\n');
 }
 
 /** `evento [pasta] --chave valor…`: a IA registra o progresso da auditoria completa. */
@@ -567,6 +675,12 @@ async function main() {
       return void process.stdout.write(RAIZ_PACOTE + '\n');
     case 'tela':
       return comandoTela(op);
+    case 'ferramentas':
+      return comandoFerramentas(op);
+    case 'configuracoes':
+    case 'configurações':
+    case 'config':
+      return comandoConfiguracoes(op);
     case 'acompanhar':
       return comandoAcompanhar(op);
     case 'varredura':

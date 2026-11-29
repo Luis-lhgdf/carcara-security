@@ -54,19 +54,22 @@ ela quer. Se o pedido já vier claro ("cheque as CVEs", "auditoria completa da p
 
    | Opção | Descrição |
    |---|---|
-   | Checar as bibliotecas (Recomendado) | Falhas conhecidas nas libs e versões desta pasta. Cerca de 1 minuto, só leitura. |
-   | Auditoria completa | Bibliotecas + código + checklist de 202 itens (login, upload, pagamentos, servidor, backup, LGPD). Demora mais. |
+   | Completo (Recomendado) | Tudo: bibliotecas, código, checklist de 202 itens (login, upload, pagamentos, servidor, backup, LGPD) e pentest do site, se houver. Demora mais. |
+   | Bibliotecas | Só as falhas conhecidas nas libs e versões desta pasta. Cerca de 1 minuto, sem mexer em nada. |
    | Pentest do site | O site no ar visto de fora, como um atacante veria. Só leitura; pede para confirmar que o site é seu. |
-   | Entender como funciona | O que eu leio, de onde vêm as falhas, como priorizo e o que não faço. Dá também para analisar uma stack descrita, sem pasta. |
+   | Outros | Varreduras agendadas, configurações, analisar uma stack descrita, ou entender como o Carcará funciona. |
 
    Diga numa linha que a análise abre uma tela no navegador para acompanhar (dá para desligar).
    Sem essa ferramenta (Codex, Cursor e outros), mostre as mesmas opções numeradas de 1 a 4 e
    espere a resposta.
 
-3. Siga a escolha: 1 → passo 2 do passo a passo; 2 → passos 2 a 5; 3 → passo 6 (pentest);
-   4 → explique em poucas linhas (camadas determinística e explicativa, fontes, P0/P1/P2, regras
-   invioláveis), diga que também dá para analisar uma stack descrita (`--stack`) e ofereça as
-   outras opções de novo.
+3. Siga a escolha: 1 (Completo) → passos 2 a 5, perguntando antes se há um site no ar para o
+   pentest (passo 6, dentro da auditoria); 2 (Bibliotecas) → passo 2; 3 → passo 6 (pentest);
+   4 (Outros) → pergunte o que a pessoa quer: varreduras agendadas e configurações são telas que
+   ela abre no terminal (`npx carcara-security varredura`, `npx carcara-security configuracoes`:
+   não rode por ela, porque registram tarefa no sistema ou instalam ferramentas); stack descrita →
+   `cves --stack`; como funciona → explique em poucas linhas (camadas determinística e
+   explicativa, fontes, P0/P1/P2, regras invioláveis) e ofereça as opções de novo.
 
 4. No fim de uma verificação, diga em uma linha que dá para deixar isso automático:
    `npx carcara-security varredura` abre uma tela local para escolher projetos, frequência e
@@ -163,6 +166,12 @@ na **pasta do Carcará**, que vem inteira no pacote do npm. Para achá-la:
    ferramentas.
 
    O pentest não entra em áreas logadas nem testa a lógica do app: para isso, a auditoria completa.
+
+   **Dentro da auditoria completa** (passo 5): se a pessoa informou um site (ou o pedido inicial já
+   traz o site e a confirmação), rode o pentest passivo como mais uma frente, **com `--sem-tela`**:
+   a tela da auditoria já mostra o pentest num cartão próprio ("pentest do site"). Use a mesma pasta
+   do projeto (`--pasta "<pasta>"`) para os eventos irem para a tela certa. Se o pedido inicial não
+   falar de site, pergunte uma vez se há um site no ar para testar; se não houver, siga sem.
 
 ## Eventos (para a tela e o monitor)
 

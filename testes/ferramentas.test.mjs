@@ -1,0 +1,54 @@
+// Registro de ferramentas, quadro de cobertura e leitor do Trivy.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { FERRAMENTAS, cobertura, receitaDeInstalacao, comoInstalar, textoCobertura, detectar } from '../lib/ferramentas.mjs';
+import { lerSaidaTrivy, argumentosTrivy } from '../agentes/cves/trivy.mjs';
+
+test('ferramentas: registro coerente', () => {
+  for (const f of FERRAMENTAS) {
+    assert.ok(f.id && f.nome && f.repo && f.licenca && f.etapa && f.para, f.id);
+    if (!f.futura) assert.ok(f.instalar && f.pagina && f.versao, f.id);
+    for (const receitas of Object.values(f.instalar || {})) for (const r of receitas) assert.doesNotMatch(r.cmd, /curl|wget|\|\s*(ba)?sh/, `${f.id}: nada de curl | bash`);
+  }
+  assert.equal(detectar('gitleaks'), null, 'futura não é detectada');
+});
+
+test('ferramentas: receita pelo gerenciador que existe, ou a página oficial', () => {
+  const so = (...tem) => ({ plataforma: 'win32', achar: (c) => (tem.includes(c) ? `C:/${c}.exe` : null) });
+  assert.equal(receitaDeInstalacao('osv-scanner', so('scoop', 'winget')).com, 'scoop'); // oficial primeiro
+  assert.equal(receitaDeInstalacao('osv-scanner', so('winget')).com, 'winget');
+  assert.match(comoInstalar('trivy', so('winget')), /AquaSecurity\.Trivy.*comunidade/);
+  assert.match(comoInstalar('nuclei', so('winget')), /^baixe em https:\/\/docs\.projectdiscovery\.io/);
+  assert.equal(receitaDeInstalacao('nuclei', { plataforma: 'darwin', achar: (c) => (c === 'brew' ? '/opt/brew' : null) }).cmd, 'brew install nuclei');
+});
+
+test('ferramentas: cobertura só sugere o que faz diferença no projeto', () => {
+  const op = { plataforma: 'linux', achar: () => null };
+  const semDocker = cobertura('bibliotecas', { arquivos: ['package.json', 'package-lock.json'], lockfiles: 1 }, {}, op);
+  assert.deepEqual(semDocker.map((c) => c.id), ['osv-scanner']);
+  const comDocker = cobertura('bibliotecas', { arquivos: ['api/Dockerfile', 'docker-compose.yml'], lockfiles: 0 }, { 'osv-scanner': '2.7.1' }, op);
+  assert.deepEqual(comDocker.map((c) => [c.id, c.usada]), [['osv-scanner', true], ['trivy', false]]);
+  assert.match(textoCobertura(comDocker)[1], /Trivy não instalado \(o projeto tem Dockerfile/);
+  assert.deepEqual(cobertura('pentest', { pentest: true }, { nuclei: '3.11.0' }).map((c) => c.usada), [true]);
+});
+
+test('trivy: lê o JSON do trivy config', () => {
+  assert.deepEqual(argumentosTrivy('/p').slice(0, 2), ['config', '--format']);
+  const json = {
+    Results: [
+      {
+        Target: 'Dockerfile',
+        Misconfigurations: [
+          { ID: 'DS002', AVDID: 'AVD-DS-0002', Title: "Image user should not be 'root'", Severity: 'HIGH', Status: 'FAIL', Resolution: 'Add USER', Message: 'Specify at least 1 USER command', PrimaryURL: 'https://avd.aquasec.com/misconfig/ds002', CauseMetadata: { StartLine: 12 } },
+          { ID: 'DS026', Title: 'No HEALTHCHECK', Severity: 'LOW', Status: 'FAIL' },
+          { ID: 'DS001', Title: 'ok', Severity: 'MEDIUM', Status: 'PASS' },
+        ],
+      },
+    ],
+  };
+  const a = lerSaidaTrivy(json);
+  assert.equal(a.length, 2);
+  assert.deepEqual([a[0].id, a[0].prioridade, a[0].origem, a[0].item], ['AVD-DS-0002', 'P1', 'Dockerfile:12', 'SEC-DEP-05']);
+  assert.equal(a[1].prioridade, 'P2');
+});

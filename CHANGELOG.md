@@ -24,13 +24,25 @@ A CLI avisa quando sai uma versão nova (veja [docs/usar.md](docs/usar.md#atuali
   - Nuclei opcional: no passivo, só templates seguros (sem intrusive, dos, fuzz, bruteforce).
   - Tela própria (Alvo, Transporte, Cabeçalhos, Exposição, Versões, Relatório) e relatório com
     "Como validar" para cada item.
-- Na skill, o pentest entra no menu de abertura, com as perguntas de autorização na conversa.
+- **Menu novo**, igual no terminal e na skill: [1] Completo (bibliotecas, código, checklist e pentest
+  do site, com a IA; pergunta antes se há site, se é seu e o ambiente), [2] Bibliotecas, [3] Pentest,
+  [4] Varreduras, [5] Configurações. Cada opção abre uma tela. O monitor de terminal saiu do menu.
+- **Configurações** numa tela: tela ligada ou não, aviso de versão nova e ferramentas, com botão de
+  instalar que pede confirmação (`npx carcara-security configuracoes`).
+- **Ferramentas** (`lib/ferramentas.mjs`): registro único de osv-scanner, Trivy e Nuclei (e das que
+  vêm depois). `npx carcara-security ferramentas` lista e `--instalar <id>` instala com confirmação,
+  pelo gerenciador de pacotes. Quadro **Cobertura** na tela, no terminal, no relatório e no JSON: o
+  que rodou e o que faria diferença instalar naquele projeto.
+- **Trivy** (opcional): com Dockerfile ou docker-compose no projeto, `trivy config` confere a
+  configuração das imagens (SEC-DEP-05).
+- Na auditoria completa, o pentest do site vira um cartão próprio na tela ("pentest do site").
 - `testes/site-de-teste.mjs`: site local com falhas de propósito (e um "seguro" que responde 200
   para tudo) para testar o pentest sem tocar em site de ninguém.
 
 ### Mudado
 
 - Roteiro: pentest na v0.3, análise de código na v0.4.
+- Detecção de programas no Windows enxerga os "alias de execução" da Microsoft Store (como o winget).
 
 ## [0.2.4] - 2026-11-29
 

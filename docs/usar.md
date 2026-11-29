@@ -78,6 +78,33 @@ jobs:
 
 ## Terminal
 
+`npx carcara-security` abre o menu. Cada opção abre uma tela no navegador:
+
+| Opção | O que faz |
+|---|---|
+| **[1] Completo** (Enter) | Tudo: bibliotecas, código, checklist de 202 itens e o pentest do site. Pergunta se há um site no ar, se ele é seu e o ambiente, e abre o seu Claude Code ou Codex com o pedido pronto. Sem IA, roda o que não precisa dela e mostra o pedido para colar |
+| **[2] Bibliotecas** | Falhas conhecidas nas versões das bibliotecas, sem IA |
+| **[3] Pentest** | O site no ar visto de fora ([detalhes](#pentest)) |
+| **[4] Varreduras** | Verificações automáticas ([detalhes](#varreduras-agendadas)) |
+| **[5] Configurações** | Tela ligada ou não, aviso de versão nova e ferramentas: o que está instalado e um botão para instalar (pede confirmação) |
+
+### Ferramentas que aumentam a cobertura
+
+Tudo funciona sem elas. Instaladas, o Carcará usa sozinho; faltando, o relatório e a tela mostram,
+no quadro **Cobertura**, o que cada uma acrescentaria naquele projeto e como instalar.
+
+| Ferramenta | Onde entra | O que acrescenta |
+|---|---|---|
+| [osv-scanner](https://github.com/google/osv-scanner) | Bibliotecas | mais formatos de lockfile |
+| [Trivy](https://github.com/aquasecurity/trivy) | Bibliotecas, se houver Dockerfile ou docker-compose | configuração das imagens (usuário root, versão sem fixar, segredo na imagem) |
+| [Nuclei](https://github.com/projectdiscovery/nuclei) | Pentest | verificações da comunidade (no passivo, só as seguras) |
+
+`npx carcara-security ferramentas` lista o que está instalado e o comando para instalar no seu
+sistema; `ferramentas --instalar trivy` mostra o comando e pergunta antes de rodar. Só pelo
+gerenciador de pacotes (winget, Scoop, Homebrew, Go), nunca `curl | bash`. Gitleaks, Semgrep e
+zizmor chegam com a análise de código.
+
+
 Na pasta do seu projeto:
 
 ```bash
