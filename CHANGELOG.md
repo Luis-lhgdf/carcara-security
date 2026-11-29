@@ -9,16 +9,22 @@ A CLI avisa quando sai uma versão nova (veja [docs/usar.md](docs/usar.md#atuali
 
 ## [Não lançado]
 
+## [0.1.1] - 2026-11-29
+
 ### Adicionado
 
 - Publicado no npm como `carcara-security`: `npx carcara-security`. Instalado com
   `npm install -g carcara-security`, os comandos são `carcara-security` e `carcara`.
 
+- Cada release publicada ganha o pacote `carcara.tgz` (`.github/workflows/release.yml`), que roda sem npm
+  e sem Git: `npx -y https://github.com/Luis-lhgdf/carcara-security/releases/latest/download/carcara.tgz`.
+
 ### Mudado
 
-- Antes do npm, a forma recomendada era `npx -y https://github.com/Luis-lhgdf/carcara-security/releases/latest/download/carcara.tgz`. O `npx github:` chama o Git para baixar e
-  executar código, e alguns antivírus (Kaspersky, por comportamento) barram essa sequência. Cada release
-  publicada ganha o `carcara.tgz` automaticamente (`.github/workflows/release.yml`).
+- O comando recomendado deixou de ser `npx github:Luis-lhgdf/carcara-security`: ele chama o Git para
+  baixar e executar código, e alguns antivírus (Kaspersky, por comportamento) barram essa sequência.
+- README, docs, banner, demonstração animada e ajuda da CLI usam `npx carcara-security`.
+- Página do projeto: https://luisfonseca.com.br/carcara-security.
 
 ## [0.1.0] - 2026-11-28
 
@@ -40,5 +46,6 @@ Primeira versão pública.
 - Aviso de versão nova na tela inicial, no fim da análise e no `--json` (campo `atualizacao`).
 - Uso sem npm: `npx github:Luis-lhgdf/carcara-security`.
 
-[Não lançado]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.1.0...HEAD
+[Não lançado]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/Luis-lhgdf/carcara-security/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Luis-lhgdf/carcara-security/releases/tag/v0.1.0
