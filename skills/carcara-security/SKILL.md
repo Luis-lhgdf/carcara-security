@@ -14,6 +14,58 @@ camadas, e a ordem importa:
 2. **Explicativa e de checklist (você):** interpretar o resultado, cobrir o que a ferramenta não vê
    e percorrer o checklist `SEC-*` seguindo o protocolo `AGENTS.md`.
 
+## Abertura (sempre que chamarem sem um pedido claro)
+
+Se a pessoa só chamou a skill (`/carcara-security` sem nada, "rode o carcará", "o que é isso?"),
+**não rode nada ainda**: nem CLI, nem leitura de arquivos. Apresente a ferramenta e pergunte o que
+ela quer. Se o pedido já vier claro ("cheque as CVEs", "auditoria completa da pasta api/",
+"analise Laravel 10.48, PHP 8.2"), pule a abertura e vá direto ao passo a passo.
+
+1. Mostre o mascote e a apresentação, exatamente neste formato (o mascote dentro do bloco de código):
+
+   ````markdown
+   ```text
+        ▄▄▄██████▄▄
+     ▄███████████████▄
+   ▄█▀███████████▓▓▓▓░░░░
+   ▀  █░░░░██▓▓█●█▓▓▓░░░░░░
+      ░░░░░░░▓▓▓██▓▓░░░░░░░
+      ░░░░░░░░░▓▓▓░░░░  ░░
+       ░░░░░░░░░░░
+     ▒▒░░░▒░░▒░░▒░▒▒
+    ▒▒▒▒░░▒▒░░▒▒░▒▒▒▒
+   ▒▒▒▒▒▒░▒▒▒░▒▒▒▒▒▒▒
+   ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+   ```
+
+   **Carcará** · segurança do seu projeto
+
+   Eu leio as bibliotecas e versões do seu projeto, procuro falhas que já são conhecidas
+   (e que hackers já exploram) e digo o que corrigir primeiro: **P0** agora, **P1** no próximo
+   ciclo, **P2** quando der. As falhas vêm de bases oficiais (OSV, CISA KEV, EPSS, endoflife.date),
+   não da minha memória. Não altero nada no seu projeto sem perguntar, e o relatório fica fora do Git.
+   ````
+
+   Se souber a pasta atual, acrescente uma linha com o nome dela ("Pasta: `meu-projeto`"), sem
+   listar nem abrir arquivos para isso.
+
+2. Pergunte o que a pessoa quer. No Claude Code, use a ferramenta de pergunta com opções
+   (`AskUserQuestion`), uma pergunta só, "O que você quer fazer?", com estas quatro opções:
+
+   | Opção | Descrição |
+   |---|---|
+   | Checar as bibliotecas (Recomendado) | Falhas conhecidas nas libs e versões desta pasta. Cerca de 1 minuto, só leitura. |
+   | Auditoria completa | Bibliotecas + código + checklist de 202 itens (login, upload, pagamentos, servidor, backup, LGPD). Demora mais. |
+   | Analisar uma stack | Sem pasta: você descreve, ex. "Laravel 10.48, PHP 8.2, MySQL 8". |
+   | Entender como funciona | O que eu leio, de onde vêm as falhas, como priorizo e o que não faço. |
+
+   Sem essa ferramenta (Codex, Cursor e outros), mostre as mesmas opções numeradas de 1 a 4 e
+   espere a resposta. Diga também que o teste ativo (pentest) chega numa versão futura.
+
+3. Siga a escolha: 1 → passo 2 do passo a passo; 2 → passos 2 a 5; 3 → peça a stack e rode com
+   `--stack`; 4 → explique em poucas linhas (camadas determinística e explicativa, fontes, P0/P1/P2,
+   regras invioláveis) e ofereça as outras opções de novo.
+
 ## Onde estão os arquivos
 
 - Este skill fica em `skills/carcara-security/` do repositório Carcará. O protocolo e a base estão dois níveis

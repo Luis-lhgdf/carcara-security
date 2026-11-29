@@ -9,6 +9,12 @@ A CLI avisa quando sai uma versão nova (veja [docs/usar.md](docs/usar.md#atuali
 
 ## [Não lançado]
 
+### Adicionado
+
+- A skill `/carcara-security`, chamada sem um pedido, abre com o mascote, uma apresentação curta e
+  as opções (checar bibliotecas, auditoria completa, analisar uma stack, entender como funciona)
+  antes de rodar qualquer coisa. No Claude Code as opções aparecem como menu.
+
 ## [0.1.2] - 2026-11-29
 
 ### Mudado
