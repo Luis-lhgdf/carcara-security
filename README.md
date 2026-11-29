@@ -36,18 +36,17 @@ Ele roda o Carcará no seu projeto e explica o resultado.
 
 ```text
 Quero checar a segurança deste projeto com o Carcará (https://github.com/Luis-lhgdf/carcara-security).
-Na pasta do projeto, rode `npx -y carcara-security cves .`
-(precisa de Node 22 ou mais novo; se faltar, me diga como instalar; se o antivírus bloquear, não
-desative: me avise). Depois me explique os achados P0 e
-P1 em palavras simples, com a versão para a qual atualizar cada um, e pergunte antes de mudar
-qualquer arquivo.
+Na pasta do projeto, rode `npx -y carcara-security agente` e siga as instruções que ele mostrar.
+Precisa de Node 22 ou mais novo: se faltar, me diga como instalar. Se o antivírus bloquear, não
+desative: me avise.
 ```
 
-Ou escolha a ferramenta:
+Ou escolha a ferramenta. **Qualquer caminho chega à experiência completa**: menu, tela ao vivo,
+bibliotecas, código e checklist de 202 itens.
 
 | Onde | Como |
 |---|---|
-| **Terminal** | `npx carcara-security` na pasta do projeto (Node 22+) |
+| **Terminal** | `npx carcara-security` na pasta do projeto (Node 22+); `npx carcara-security auditoria` abre a auditoria completa no seu Claude Code ou Codex |
 | **Claude Code** | plugin: `/plugin marketplace add Luis-lhgdf/carcara-security`, depois `/plugin install carcara-security@carcara-security` e `/carcara-security` · ou skill: `npx skills add Luis-lhgdf/carcara-security -g -a claude-code` |
 | **Codex, Cursor e outros** | `npx skills add Luis-lhgdf/carcara-security` e peça "rode o carcará" |
 | **GitHub** | [workflow pronto](docs/usar.md#github-ci) que falha o CI quando aparece um P0 |

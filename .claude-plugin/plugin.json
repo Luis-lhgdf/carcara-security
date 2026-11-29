@@ -1,6 +1,6 @@
 {
   "name": "carcara-security",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Auditoria de segurança: CVEs das libs (OSV, CISA KEV, EPSS), checklist SEC-* com 202 itens e relatório priorizado P0/P1/P2.",
   "author": {
     "name": "Luis Gomes",

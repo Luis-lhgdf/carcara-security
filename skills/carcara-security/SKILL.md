@@ -74,11 +74,14 @@ ela quer. Se o pedido já vier claro ("cheque as CVEs", "auditoria completa da p
 
 ## Onde estão os arquivos
 
-- Este skill fica em `skills/carcara-security/` do repositório Carcará. O protocolo e a base estão dois níveis
-  acima: `../../AGENTS.md`, `../../checklist/INDICE.md`, `../../base/<tema>/`.
-- Se esses arquivos não existirem (skill instalada sozinha, sem o repositório), leia-os de
-  `https://raw.githubusercontent.com/Luis-lhgdf/carcara-security/main/AGENTS.md` e caminhos
-  equivalentes.
+O protocolo (`AGENTS.md`), o checklist (`checklist/INDICE.md`) e a base (`base/<tema>/`) estão
+na **pasta do Carcará**, que vem inteira no pacote do npm. Para achá-la:
+
+- Se você recebeu estas instruções pelo `npx -y carcara-security agente`, a pasta está no topo.
+- Plugin ou repositório clonado: dois níveis acima desta skill (`../../AGENTS.md`).
+- Skill instalada sozinha: rode `npx -y carcara-security caminho`, que imprime a pasta. Não liste
+  diretórios procurando.
+- Só se nada disso funcionar, leia de `https://raw.githubusercontent.com/Luis-lhgdf/carcara-security/main/`.
 
 ## Regras invioláveis (resumo do AGENTS.md — ele prevalece)
 

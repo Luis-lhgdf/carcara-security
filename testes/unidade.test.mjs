@@ -297,3 +297,19 @@ test('tela: abre por padrão e fica fechada só quando deve', async () => {
   gravarPreferencia('tela', true, env);
   assert.equal(motivoSemTela(env, 'win32'), null);
 });
+
+test('agente e caminho: instruções completas com a pasta do pacote', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const cli = fileURLToPath(new URL('../cli/carcara.mjs', import.meta.url));
+  const raiz = path.resolve(path.dirname(cli), '..');
+  const rodar = (cmd) => spawnSync(process.execPath, [cli, cmd], { encoding: 'utf8' });
+  assert.equal(rodar('caminho').stdout.trim(), raiz);
+  const texto = rodar('agente').stdout;
+  const pasta = raiz.split(path.sep).join('/');
+  assert.match(texto, /^# Instruções do Carcará/);
+  assert.ok(texto.includes(`${pasta}/AGENTS.md`));
+  assert.ok(texto.includes(`node "${pasta}/cli/carcara.mjs" cves`));
+  assert.ok(!texto.includes('<diretório deste skill>'));
+  assert.ok(!texto.startsWith('---'));
+  for (const arq of ['AGENTS.md', 'checklist/INDICE.md']) assert.ok(fs.existsSync(path.join(raiz, arq)), arq);
+});

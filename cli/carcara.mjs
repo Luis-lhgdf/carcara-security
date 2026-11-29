@@ -7,6 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { criarRegistro } from '../lib/eventos.mjs';
 import { detectarIa } from '../lib/ia.mjs';
+import { acharExecutavel } from '../lib/sistema.mjs';
+import { spawnSync } from 'node:child_process';
 import { montarRelatorio, gravarRelatorio } from '../lib/relatorio.mjs';
 import { executarCves } from '../agentes/cves/index.mjs';
 import { listarArquivos, encontrarLockfiles } from '../agentes/cves/lockfiles.mjs';
@@ -31,11 +33,12 @@ ${cor.negrito('Uso')}
   npx carcara-security cves --stack "Laravel 10.48.2, PHP 8.2, MySQL 8"
   npx carcara-security monitor [pasta]     acompanha os agentes em tempo real
   npx carcara-security varredura           varreduras agendadas: escolha projetos e horário numa tela
+  npx carcara-security agente             instruções completas para o seu agente de IA (Claude Code, Codex, Cursor)
   npx carcara-security tela desligar       não abre mais a tela no navegador (tela ligar volta)
   npx carcara-security acompanhar [pasta]  tela da auditoria completa (a IA escreve com o comando evento)
   npx carcara-security evento [pasta] --tipo achado --prioridade P1 --titulo "…" --correcao "…" --id SEC-X
                                            registra um passo da auditoria feita pela IA (para a tela)
-  npx carcara-security auditoria [pasta]   CVEs + orientação para a auditoria completa
+  npx carcara-security auditoria [pasta]   auditoria completa: abre o seu Claude Code ou Codex com o pedido pronto
   npx carcara-security pentest             (v0.4) só em staging e com autorização
   Instalado (npm install -g carcara-security), é só "carcara-security" no lugar de "npx carcara-security".
 
@@ -240,18 +243,71 @@ function lerTecla() {
   });
 }
 
+/** O pedido que abre a auditoria completa num agente: ele lê as instruções pelo comando `agente`. */
+const PEDIDO_AUDITORIA =
+  'Faça a auditoria completa de segurança deste projeto com o Carcará: rode `npx -y carcara-security agente` nesta pasta e siga as instruções que ele mostrar (a pessoa já escolheu a auditoria completa: pule o menu).';
+
+/** Agentes de IA de terminal que dá para abrir com um pedido inicial. */
+function agentesDisponiveis() {
+  const lista = [];
+  for (const [nome, cmd] of [['Claude Code', 'claude'], ['Codex', 'codex']]) {
+    const exe = acharExecutavel(cmd);
+    if (exe) lista.push({ nome, exe });
+  }
+  return lista;
+}
+
+function perguntar(texto) {
+  process.stdout.write(texto);
+  return lerTecla();
+}
+
 async function comandoAuditoria(op) {
-  await comandoCves(op);
+  const raiz = resolverPasta(op._[1]);
+  // dentro de um agente (pedido colado, skill): quem conduz a auditoria é ele
+  if (process.env.CLAUDECODE === '1' || !process.stdin.isTTY || !process.stdout.isTTY) {
+    await comandoCves(op);
+    process.stdout.write(`\n  Para a auditoria completa (código + checklist de 202 itens), o agente segue: npx -y carcara-security agente\n`);
+    return;
+  }
+  const agentes = agentesDisponiveis();
+  if (!agentes.length) {
+    await comandoCves(op);
+    process.stdout.write(
+      [
+        '',
+        cor.negrito('  Auditoria completa: código + checklist de 202 itens'),
+        '  Essa parte precisa de um agente de IA (Claude Code, Codex, Cursor…). Abra o seu na pasta',
+        '  do projeto e cole:',
+        '',
+        `  ${cor.laranja(PEDIDO_AUDITORIA)}`,
+        '',
+      ].join('\n') + '\n',
+    );
+    return;
+  }
+  const a = agentes[0];
   process.stdout.write(
     [
-      cor.negrito('  Próximos passos da auditoria completa'),
-      '  A análise de código e o checklist SEC-* (202 itens) rodam pela skill, com a sua IA:',
-      `    · no Claude Code: ${cor.laranja('/plugin marketplace add Luis-lhgdf/carcara-security')} e depois ${cor.laranja('/carcara-security')}`,
-      `    · em outros agentes: ${cor.laranja('npx skills add Luis-lhgdf/carcara-security')}`,
-      cor.cinza('  A CLI ganha análise de código (Semgrep, Gitleaks, zizmor) na v0.3.'),
+      '',
+      cor.negrito('  Auditoria completa: bibliotecas + código + checklist de 202 itens'),
+      `  Vou abrir o ${a.nome} nesta pasta com o pedido pronto. Ele conduz a auditoria, abre a tela no`,
+      '  navegador e pergunta antes de mudar qualquer arquivo. Usa a sua assinatura (gasta tokens).',
       '',
     ].join('\n') + '\n',
   );
+  const outras = agentes.slice(1).map((x, i) => `[${i + 2}] ${x.nome}  `).join('');
+  const k = String(await perguntar(`  ${cor.laranja('[1]')} abrir o ${a.nome}  ${outras}${cor.laranja('[b]')} só bibliotecas (sem IA)  ${cor.cinza('[q] sair')}\n`)).toLowerCase();
+  const escolhido = k === '1' ? a : agentes[Number(k) - 1];
+  if (k === 'b') return void (await comandoCves(op));
+  if (!escolhido) return void process.stdout.write('\n');
+  process.stdout.write(cor.cinza(`\n  Abrindo o ${escolhido.nome}…\n\n`));
+  // .cmd/.bat (instalado pelo npm no Windows) só roda pelo cmd: o pedido vai entre aspas, e ele não tem aspas
+  const porCmd = /\.(cmd|bat)$/i.test(escolhido.exe);
+  const r = porCmd
+    ? spawnSync('cmd.exe', ['/d', '/s', '/c', `""${escolhido.exe}" "${PEDIDO_AUDITORIA}""`], { cwd: raiz, stdio: 'inherit', windowsVerbatimArguments: true })
+    : spawnSync(escolhido.exe, [PEDIDO_AUDITORIA], { cwd: raiz, stdio: 'inherit' });
+  if (r.error) process.stdout.write(cor.amarelo(`  Não consegui abrir o ${escolhido.nome}: ${r.error.message}. Abra-o na pasta e cole:\n  ${PEDIDO_AUDITORIA}\n`));
 }
 
 /** Verificação simples de um projeto, sem saída no terminal (varreduras agendadas). */
@@ -320,6 +376,22 @@ function comandoEvento(argv) {
   fs.appendFileSync(arquivoEventos(raiz), JSON.stringify(ev) + '\n');
 }
 
+/** Instruções completas para um agente de IA (a mesma skill), com a pasta do Carcará resolvida. */
+function instrucoesParaAgente(raizPacote = RAIZ_PACOTE) {
+  const skill = fs.readFileSync(path.join(raizPacote, 'skills', 'carcara-security', 'SKILL.md'), 'utf8').replace(/^---[\s\S]*?---\s*/, '');
+  const pasta = raizPacote.split(path.sep).join('/');
+  return [
+    `# Instruções do Carcará ${VERSAO} para o agente`,
+    '',
+    `Pasta do Carcará neste computador: \`${pasta}\``,
+    `Protocolo: \`${pasta}/AGENTS.md\` · checklist: \`${pasta}/checklist/INDICE.md\` · base: \`${pasta}/base/\``,
+    `CLI sem baixar de novo: \`node "${pasta}/cli/carcara.mjs"\` (equivale a \`npx -y carcara-security\`).`,
+    'Siga as instruções abaixo como se fossem uma skill que a pessoa chamou agora.',
+    '',
+    skill.replaceAll('<diretório deste skill>/../..', pasta),
+  ].join('\n');
+}
+
 function comandoTela(op) {
   const acao = op._[1] || 'status';
   if (acao === 'desligar' || acao === 'ligar') {
@@ -369,6 +441,10 @@ async function main() {
       return comandoAuditoria(op);
     case 'monitor':
       return abrirMonitor(resolverPasta(op._[1]));
+    case 'agente':
+      return void process.stdout.write(instrucoesParaAgente());
+    case 'caminho':
+      return void process.stdout.write(RAIZ_PACOTE + '\n');
     case 'tela':
       return comandoTela(op);
     case 'acompanhar':

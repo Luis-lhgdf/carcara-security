@@ -9,6 +9,22 @@ A CLI avisa quando sai uma versão nova (veja [docs/usar.md](docs/usar.md#atuali
 
 ## [Não lançado]
 
+## [0.2.3] - 2026-11-29
+
+### Mudado
+
+- **Todo caminho chega à experiência completa** (menu, tela ao vivo, bibliotecas, código e
+  checklist de 202 itens), não só o plugin:
+  - `npx carcara-security agente` entrega a qualquer agente de IA as mesmas instruções da skill,
+    com a pasta do protocolo, do checklist e da base que já vêm no pacote do npm;
+  - o pedido para colar (README, docs e site) passou a usar esse comando: antes ele só verificava
+    as bibliotecas;
+  - a skill instalada sozinha lê o checklist e a base do pacote do npm (`npx carcara-security
+    caminho`) em vez de baixar do GitHub;
+  - no terminal, `npx carcara-security auditoria` (e a opção 1 da tela inicial) pergunta e abre o
+    Claude Code ou o Codex instalado nesta pasta, com o pedido pronto; sem nenhum, mostra o pedido
+    para colar.
+
 ## [0.2.2] - 2026-11-29
 
 ### Mudado
@@ -128,7 +144,8 @@ Primeira versão pública.
 - Aviso de versão nova na tela inicial, no fim da análise e no `--json` (campo `atualizacao`).
 - Uso sem npm: `npx github:Luis-lhgdf/carcara-security`.
 
-[Não lançado]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.2...HEAD
+[Não lançado]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.1.2...v0.2.0

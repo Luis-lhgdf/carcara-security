@@ -1,6 +1,6 @@
 {
   "name": "carcara-security",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Ferramenta agêntica de segurança: CVEs das libs, análise de código e pentest, com a IA que você já tem.",
   "type": "module",
   "bin": {

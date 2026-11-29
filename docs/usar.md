@@ -10,11 +10,9 @@ O jeito mais fácil. Funciona no Claude Code, Codex, Cursor e em qualquer agente
 
 ```text
 Quero checar a segurança deste projeto com o Carcará (https://github.com/Luis-lhgdf/carcara-security).
-Na pasta do projeto, rode `npx -y carcara-security cves .`
-(precisa de Node 22 ou mais novo; se faltar, me diga como instalar; se o antivírus bloquear, não
-desative: me avise). Depois me explique os achados P0 e
-P1 em palavras simples, com a versão para a qual atualizar cada um, e pergunte antes de mudar
-qualquer arquivo.
+Na pasta do projeto, rode `npx -y carcara-security agente` e siga as instruções que ele mostrar.
+Precisa de Node 22 ou mais novo: se faltar, me diga como instalar. Se o antivírus bloquear, não
+desative: me avise.
 ```
 
 ## Claude Code
@@ -45,7 +43,12 @@ copie a pasta [`skills/carcara-security`](../skills/carcara-security) do reposit
 npx skills add Luis-lhgdf/carcara-security
 ```
 
-Depois é só pedir "rode o carcará neste projeto". Sem instalar nada, use o [pedido pronto](#cole-no-seu-agente).
+Depois é só pedir "rode o carcará neste projeto". Sem instalar nada, use o [pedido pronto](#cole-no-seu-agente): ele
+chega à mesma experiência, porque o comando `agente` entrega à IA as mesmas instruções da skill.
+
+**Plugin, skill ou pedido?** Os três fazem a mesma coisa: menu, tela, bibliotecas, código e checklist.
+O plugin guarda o checklist e a base no computador (no Claude Code). A skill e o pedido leem do pacote do
+npm, na hora, e funcionam em qualquer agente.
 
 ## GitHub (CI)
 
@@ -83,6 +86,16 @@ npx carcara-security
 
 Precisa do Node 22 ou mais novo. O npx baixa o pacote do npm e roda, sem instalar nada. Para instalar de
 vez: `npm install -g carcara-security`, e o comando fica `carcara-security`.
+
+Sozinho, o terminal verifica as bibliotecas, sem IA. Para a auditoria completa (código e checklist de
+202 itens):
+
+```bash
+npx carcara-security auditoria
+```
+
+Se o Claude Code ou o Codex estiver instalado, ele pergunta e abre o agente nesta pasta com o pedido
+pronto (usa a sua assinatura). Sem nenhum, mostra o pedido para colar no agente que você usa.
 
 ### Tela ao vivo
 
