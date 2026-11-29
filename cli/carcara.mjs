@@ -17,6 +17,7 @@ import { abrirTelaAnalise, abrirTelaAuditoria } from './tela-analise.mjs';
 import { arquivoEventos, pastaCarcara, TIPOS } from '../lib/eventos.mjs';
 import { abrirTelaVarreduras } from './tela-varreduras.mjs';
 import { rodarVarreduras } from '../lib/varreduras.mjs';
+import { motivoSemTela, gravarPreferencia } from '../lib/preferencias.mjs';
 
 const RAIZ_PACOTE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VERSAO = JSON.parse(fs.readFileSync(path.join(RAIZ_PACOTE, 'package.json'), 'utf8')).version;
@@ -30,6 +31,7 @@ ${cor.negrito('Uso')}
   npx carcara-security cves --stack "Laravel 10.48.2, PHP 8.2, MySQL 8"
   npx carcara-security monitor [pasta]     acompanha os agentes em tempo real
   npx carcara-security varredura           varreduras agendadas: escolha projetos e horário numa tela
+  npx carcara-security tela desligar       não abre mais a tela no navegador (tela ligar volta)
   npx carcara-security acompanhar [pasta]  tela da auditoria completa (a IA escreve com o comando evento)
   npx carcara-security evento [pasta] --tipo achado --prioridade P1 --titulo "…" --correcao "…" --id SEC-X
                                            registra um passo da auditoria feita pela IA (para a tela)
@@ -39,7 +41,7 @@ ${cor.negrito('Uso')}
 
 ${cor.negrito('Opções de cves')}
   --stack "<descrição>"             analisa uma stack descrita, sem pasta
-  --tela                            abre uma tela no navegador com a análise acontecendo
+  --sem-tela                        não abre a tela no navegador desta vez (ela abre por padrão)
   --json                            imprime o resultado em JSON (para a skill e CI)
   --falhar-em P0|P1|P2              sai com código 2 se houver achado nessa prioridade ou mais grave
   --sem-osv-scanner                 ignora o osv-scanner instalado e usa a API do OSV
@@ -53,6 +55,7 @@ function analisarArgs(argv) {
     const a = argv[i];
     if (a === '--json') op.json = true;
     else if (a === '--tela') op.tela = true;
+    else if (a === '--sem-tela') op.semTela = true;
     else if (a === '--rodar') op.rodar = true;
     else if (a === '--sem-osv-scanner') op.semOsvScanner = true;
     else if (a === '--stack') op.stack = argv[++i];
@@ -95,9 +98,11 @@ async function comandoCves(op, { silencioso = false } = {}) {
   const versaoNova = silencioso ? Promise.resolve(null) : verificarVersaoNova(VERSAO);
 
   const nomeProjeto = op.stack && !pasta ? 'stack descrita' : path.basename(raizSaida);
-  const tela = op.tela && !silencioso ? await abrirTelaAnalise({ projeto: nomeProjeto }) : null;
+  // a tela abre por padrão; --sem-tela, `tela desligar`, CI e máquina sem interface gráfica não abrem
+  const usarTela = !silencioso && !op.semTela && (op.tela || !motivoSemTela());
+  const tela = usarTela ? await abrirTelaAnalise({ projeto: nomeProjeto }) : null;
   if (tela) {
-    process.stderr.write(cor.cinza(`\n  Tela da análise: ${tela.url}\n`));
+    process.stderr.write(cor.cinza(`\n  Tela da análise: ${tela.url}\n  Para não abrir mais: npx carcara-security tela desligar\n`));
     await tela.esperarConexao();
   }
 
@@ -315,7 +320,21 @@ function comandoEvento(argv) {
   fs.appendFileSync(arquivoEventos(raiz), JSON.stringify(ev) + '\n');
 }
 
+function comandoTela(op) {
+  const acao = op._[1] || 'status';
+  if (acao === 'desligar' || acao === 'ligar') {
+    gravarPreferencia('tela', acao === 'ligar');
+    process.stdout.write(acao === 'ligar' ? 'Tela ligada: as análises voltam a abrir no navegador.\n' : 'Tela desligada: as análises não abrem mais o navegador. Para uma vez só, use --tela; para voltar, npx carcara-security tela ligar.\n');
+    return;
+  }
+  if (acao !== 'status') throw new Error('use: tela ligar | tela desligar | tela status');
+  const motivo = motivoSemTela();
+  process.stdout.write(motivo ? `Tela não abre aqui: ${motivo}.\n` : 'Tela ligada: cada análise abre no navegador (só no seu computador). Para desligar: npx carcara-security tela desligar\n');
+}
+
 async function comandoAcompanhar(op) {
+  const motivo = motivoSemTela();
+  if (!op.tela && motivo) return void process.stdout.write(`Tela não aberta: ${motivo}.\n`);
   const raiz = resolverPasta(op._[1]);
   pastaCarcara(raiz);
   const tela = await abrirTelaAuditoria({ arquivo: arquivoEventos(raiz), projeto: path.basename(raiz) });
@@ -350,6 +369,8 @@ async function main() {
       return comandoAuditoria(op);
     case 'monitor':
       return abrirMonitor(resolverPasta(op._[1]));
+    case 'tela':
+      return comandoTela(op);
     case 'acompanhar':
       return comandoAcompanhar(op);
     case 'varredura':

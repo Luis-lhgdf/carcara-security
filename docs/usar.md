@@ -86,14 +86,20 @@ vez: `npm install -g carcara-security`, e o comando fica `carcara-security`.
 
 ### Tela ao vivo
 
-Quem roda pelo agente (Claude Code, Codex) não vê o terminal. Com `--tela`, a análise abre uma
-página no navegador com as etapas, o log e os achados aparecendo na hora:
+Toda análise abre uma página no navegador com as etapas, o log e os achados aparecendo na hora,
+pelo terminal ou pelo agente (Claude Code, Codex, Cursor). A página roda só no seu computador
+(`127.0.0.1`, com uma chave aleatória na URL) e fecha sozinha.
+
+Não quer a tela?
 
 ```bash
-npx carcara-security cves --tela
+npx carcara-security tela desligar     # não abre mais (fica salvo em ~/.carcara/preferencias.json)
+npx carcara-security tela ligar        # volta a abrir
+npx carcara-security cves --sem-tela   # só desta vez
 ```
 
-A página roda só no seu computador (`127.0.0.1`, com uma chave aleatória na URL) e fecha sozinha.
+No CI (variável `CI`) e em máquina sem interface gráfica (servidor por SSH, Linux sem tela) ela não
+abre. `CARCARA_SEM_TELA=1` também desliga.
 
 Na **auditoria completa** pela skill (bibliotecas, código e checklist de 202 itens), a tela fica
 aberta até a IA terminar: a skill abre `npx carcara-security acompanhar` em segundo plano, e a
@@ -154,7 +160,7 @@ npx carcara-security cves                           # CVEs da pasta atual
 npx carcara-security cves ../meu-projeto --json     # saída para CI ou para a skill
 npx carcara-security cves --stack "Django 4.2.1, PostgreSQL 15"
 npx carcara-security cves --falhar-em P1            # código 2 se houver P0 ou P1 (use no CI)
-npx carcara-security cves --tela                    # acompanha a análise no navegador
+npx carcara-security tela desligar                  # a análise para de abrir o navegador
 npx carcara-security monitor                        # acompanha os agentes em outro terminal
 npx carcara-security varredura                      # varreduras agendadas (tela no navegador)
 ```

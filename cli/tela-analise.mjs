@@ -64,12 +64,12 @@ function achadoAoVivo(ev){const k=(ev.id||'')+'|'+(ev.titulo||'');if(vistos.has(
 function enfileirar(item){fila.push(item);if(!tocando)tocar()}
 function tocar(){const item=fila.shift();if(!item){tocando=false;return}tocando=true;item.ev?linha(item.ev):fim(item.resumo);setTimeout(tocar,item.ev?180:0)}
 function linha(ev){if(ev.tipo==='achado'){if(COMPLETA){achadoAoVivo(ev);marcar(etapaDo(ev))}return}n++;const ts=Date.parse(ev.ts);if(t0===null)t0=ts;tUltimo=ts;const p=document.createElement('p');const s=((ts-t0)/1000).toFixed(3).replace('.',',')+' s';const aviso=ev.tipo==='aviso';const bases=/OSV|KEV|EPSS|endoflife/.test(ev.mensagem||'');p.innerHTML='<span class="t">'+s+'</span><span class="'+(aviso?'aviso':bases?'bases':'')+'"></span>';p.lastChild.textContent=(aviso?'aviso: ':'')+(ev.mensagem||ev.tipo);el('log').appendChild(p);el('log').scrollTop=1e9;marcar(etapaDo(ev))}
-function contar(alvo){const t=performance.now();const passo=a=>{const k=Math.min(1,(a-t)/900);['P0','P1','P2'].forEach((p,i)=>el('n'+i).textContent=Math.round(alvo[p]*k));const tot=alvo.P0+alvo.P1+alvo.P2;el('total').textContent=Math.round(tot*k);['P0','P1','P2'].forEach((p,i)=>el('d'+i).style.width=(tot?alvo[p]/tot*100*k:0)+'%');if(k<1)requestAnimationFrame(passo)};requestAnimationFrame(passo)}
+function contar(alvo){const t=performance.now();const passo=a=>{const k=Math.min(1,(a-t)/900);['P0','P1','P2'].forEach((p,i)=>el('n'+i).textContent=Math.round(alvo[p]*k));const tot=alvo.P0+alvo.P1+alvo.P2;el('total').textContent=Math.round(tot*k);['P0','P1','P2'].forEach((p,i)=>el('d'+i).style.width=(tot?alvo[p]/tot*100*k:0)+'%');if(k<1)requestAnimationFrame(passo)};requestAnimationFrame(passo);setTimeout(()=>passo(t+1e4),1000)}
 function fim(r){marcar('relatorio');el('progresso').style.width='100%';document.querySelectorAll('.etapa').forEach(d=>{d.classList.remove('ativa');d.classList.add('feita')});
  const seg=((tUltimo||0)-(t0||0))/1000;el('sub').textContent=r.projeto+' · concluída em '+(seg>90?Math.round(seg/60)+' min':seg.toFixed(1).replace('.',',')+' s');if(!COMPLETA)contar(r.contagem);
  if(r.semPacotes){el('alerta').innerHTML='<div class="alerta">Nenhuma biblioteca foi lida neste projeto: os números não cobrem as dependências. Liste as bibliotecas com versão (requirements.txt, package-lock.json…) ou rode com --stack "pacote 1.2.3".</div>'}
  if(!COMPLETA&&r.achados.length){el('lista').hidden=false;el('linhas').innerHTML='';for(const a of r.achados){const tr=document.createElement('tr');tr.innerHTML='<td><span class="'+a.prioridade+'" style="font:600 11px var(--mono);padding:2px 6px;border:1px solid">'+a.prioridade+'</span></td><td class="m"></td><td></td><td class="corr"></td>';tr.children[1].textContent=a.componente;tr.children[2].textContent=a.titulo;tr.children[3].textContent=a.correcao?'→ '+a.correcao:'';el('linhas').appendChild(tr)}}
- el('rodape').innerHTML='Relatório completo: <code></code>'+(r.atualizacao?' · <a href="'+r.atualizacao.link+'">Carcará '+r.atualizacao.versao+' disponível</a>':'')+'<br>Pode fechar esta aba.';el('rodape').querySelector('code').textContent=r.relatorio;
+ el('rodape').innerHTML='Relatório completo: <code></code>'+(r.atualizacao?' · <a href="'+r.atualizacao.link+'">Carcará '+r.atualizacao.versao+' disponível</a>':'')+'<br>Pode fechar esta aba. Não quer a tela? <code>npx carcara-security tela desligar</code>';el('rodape').querySelector('code').textContent=r.relatorio;
  api('/recebido',{method:'POST'}).catch(()=>{})}
 const fonte=new EventSource('/eventos?chave='+CHAVE);
 fonte.onmessage=m=>{const d=JSON.parse(m.data);if(d.tipo==='evento')enfileirar({ev:d.ev});else if(d.tipo==='fim'){fonte.close();enfileirar({resumo:d.resumo})}};
@@ -83,6 +83,8 @@ fonte.onmessage=m=>{const d=JSON.parse(m.data);if(d.tipo==='evento')enfileirar({
 export async function abrirTelaAnalise({ projeto }) {
   const historico = [];
   let resumoFinal = null;
+  let conectou = false;
+  const abertaEm = Date.now();
   let confirmar;
   const confirmado = new Promise((r) => (confirmar = r));
   const srv = await iniciarServidorLocal({
@@ -91,6 +93,7 @@ export async function abrirTelaAnalise({ projeto }) {
       res.end(pagina({ titulo: `Carcará · ${projeto}`, corpo: `<style>${CSS}</style>${CORPO(projeto)}`, script: SCRIPT }));
     },
     'GET /eventos': (req, res, ctx) => {
+      conectou = true;
       ctx.sse(res);
       for (const d of historico) res.write(`data: ${JSON.stringify(d)}\n\n`);
       if (resumoFinal) res.write(`data: ${JSON.stringify({ tipo: 'fim', resumo: resumoFinal })}\n\n`);
@@ -118,6 +121,9 @@ export async function abrirTelaAnalise({ projeto }) {
       srv.transmitir({ tipo: 'fim', resumo });
     },
     async aguardar() {
+      // ninguém abriu a página (sem navegador): dá ao navegador até 12 s desde que a tela abriu
+      while (!conectou && Date.now() - abertaEm < 12e3) await new Promise((r) => setTimeout(r, 100));
+      if (!conectou) return srv.fechar();
       const limite = new Promise((r) => setTimeout(r, 5 * 60e3).unref());
       const ninguem = new Promise((r) => {
         const t = setInterval(() => {
@@ -151,6 +157,7 @@ export async function abrirTelaAuditoria({ arquivo, projeto, intervaloMs = 400 }
   const confirmado = new Promise((r) => (confirmar = r));
   const achados = new Map();
   let relatorio = null;
+  let conectou = false;
 
   const srv = await iniciarServidorLocal({
     'GET /': (req, res) => {
@@ -158,6 +165,7 @@ export async function abrirTelaAuditoria({ arquivo, projeto, intervaloMs = 400 }
       res.end(pagina({ titulo: `Carcará · auditoria · ${projeto}`, corpo: `<style>${CSS}</style>${CORPO(projeto, true)}`, script: SCRIPT }));
     },
     'GET /eventos': (req, res, ctx) => {
+      conectou = true;
       ctx.sse(res);
       for (const d of historico) res.write(`data: ${JSON.stringify(d)}\n\n`);
       if (resumoFinal) res.write(`data: ${JSON.stringify({ tipo: 'fim', resumo: resumoFinal })}\n\n`);
@@ -193,6 +201,11 @@ export async function abrirTelaAuditoria({ arquivo, projeto, intervaloMs = 400 }
   return {
     url: srv.url,
     async aguardar() {
+      for (let i = 0; i < 300 && !conectou; i++) await new Promise((r) => setTimeout(r, 100));
+      if (!conectou) {
+        clearInterval(relogio);
+        return srv.fechar();
+      }
       const limite = new Promise((r) => setTimeout(r, 3 * 3600e3).unref());
       let semNinguem = 0;
       const abandonada = new Promise((r) => {

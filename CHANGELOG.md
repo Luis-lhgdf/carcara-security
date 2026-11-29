@@ -9,7 +9,26 @@ A CLI avisa quando sai uma versão nova (veja [docs/usar.md](docs/usar.md#atuali
 
 ## [Não lançado]
 
+## [0.2.2] - 2026-11-29
+
+### Mudado
+
+- **A tela abre por padrão** em toda análise (`cves`, `auditoria`, tela inicial, skill), no
+  terminal ou pelo agente. Para não abrir: `npx carcara-security tela desligar` (salvo em
+  `~/.carcara/preferencias.json`; `tela ligar` volta), `--sem-tela` só daquela vez ou
+  `CARCARA_SEM_TELA=1`. No CI e em máquina sem interface gráfica ela não abre.
+- Na auditoria completa a skill sempre abre a tela da auditoria e roda as bibliotecas com
+  `--sem-tela`, para não abrir duas abas.
+
+### Corrigido
+
+- Sem ninguém abrir a página (sem navegador), a análise não espera mais 20 s: fecha a tela em até
+  15 s (30 s na auditoria), contando o navegador que demora para abrir.
+- Sem `xdg-open`/`open` no sistema, abrir o navegador derrubava a CLI; agora só imprime a URL.
+
 ## [0.2.1] - 2026-11-29
+
+Lançada no GitHub, não no npm: as mudanças chegam ao npm na 0.2.2.
 
 ### Adicionado
 
@@ -109,7 +128,8 @@ Primeira versão pública.
 - Aviso de versão nova na tela inicial, no fim da análise e no `--json` (campo `atualizacao`).
 - Uso sem npm: `npx github:Luis-lhgdf/carcara-security`.
 
-[Não lançado]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.1...HEAD
+[Não lançado]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.1.1...v0.1.2

@@ -55,10 +55,11 @@ ela quer. Se o pedido já vier claro ("cheque as CVEs", "auditoria completa da p
    | Opção | Descrição |
    |---|---|
    | Checar as bibliotecas (Recomendado) | Falhas conhecidas nas libs e versões desta pasta. Cerca de 1 minuto, só leitura. |
-   | Auditoria completa | Bibliotecas + código + checklist de 202 itens (login, upload, pagamentos, servidor, backup, LGPD). Demora mais; dá para acompanhar numa tela. |
+   | Auditoria completa | Bibliotecas + código + checklist de 202 itens (login, upload, pagamentos, servidor, backup, LGPD). Demora mais. |
    | Analisar uma stack | Sem pasta: você descreve, ex. "Laravel 10.48, PHP 8.2, MySQL 8". |
    | Entender como funciona | O que eu leio, de onde vêm as falhas, como priorizo e o que não faço. |
 
+   Diga numa linha que a análise abre uma tela no navegador para acompanhar (dá para desligar).
    Sem essa ferramenta (Codex, Cursor e outros), mostre as mesmas opções numeradas de 1 a 4 e
    espere a resposta. Diga também que o teste ativo (pentest) chega numa versão futura.
 
@@ -100,9 +101,13 @@ ela quer. Se o pedido já vier claro ("cheque as CVEs", "auditoria completa da p
    Se esse arquivo não existir (skill instalada sozinha, o caso mais comum), use direto a versão
    publicada, sem listar pastas para procurar: `npx -y carcara-security cves "<pasta>" --json`.
    Para stack descrita: `... cves --stack "Laravel 10.48.2, PHP 8.2.10" --json`.
-   Para a pessoa acompanhar no navegador, acrescente `--tela` (só nesta verificação simples):
-   abre uma página local com as etapas, o log e os achados aparecendo. Na **auditoria completa**
-   não use `--tela`: use a tela da auditoria (passo 5), que fica aberta até você terminar.
+   **A tela abre sozinha** (é o padrão): uma página local no navegador com as etapas, o log e os
+   achados aparecendo, e o comando só volta quando a página mostrou o resultado. Diga isso à
+   pessoa em uma linha antes de rodar. Se ela não quiser a tela desta vez, acrescente
+   `--sem-tela`; se não quiser nunca mais, sugira `npx -y carcara-security tela desligar` (e
+   `tela ligar` para voltar). No CI e em máquina sem interface gráfica a tela não abre.
+   Na **auditoria completa**, rode com `--sem-tela`: quem mostra tudo é a tela da auditoria (passo 5),
+   e assim não abrem duas abas.
    A CLI grava eventos em `<pasta>/.carcara/eventos.jsonl` (a pessoa pode acompanhar com
    `npx carcara-security monitor`) e um relatório Markdown em `<pasta>/.carcara/relatorios/`.
 
@@ -116,9 +121,10 @@ ela quer. Se o pedido já vier claro ("cheque as CVEs", "auditoria completa da p
    que não estão no OSV: pesquise na **fonte oficial**, com link e data de hoje (regra 6 do
    AGENTS.md). Versões vagas ("Laravel 10"): peça a versão exata ou leia o lockfile.
 
-5. **Auditoria completa (se pedida).** Se a pessoa quiser acompanhar numa tela (ofereça), abra
-   **antes** do passo 2, em segundo plano (no Claude Code, `run_in_background`), porque esse
-   comando só termina quando a auditoria acaba:
+5. **Auditoria completa (se pedida).** Abra a tela da auditoria **antes** do passo 2, sempre, em
+   segundo plano (no Claude Code, `run_in_background`; em outros agentes, como processo separado),
+   porque esse comando só termina quando a auditoria acaba. Se a pessoa desligou a tela, ele avisa
+   e sai na hora:
    ```bash
    npx -y carcara-security acompanhar "<pasta>"
    ```

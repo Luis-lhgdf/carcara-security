@@ -281,3 +281,19 @@ test('auditoria completa: comando evento e tela que espera o fim', async () => {
   await fetch(tela.url.replace('/?', '/recebido?'), { method: 'POST' });
   await tela.aguardar();
 });
+
+test('tela: abre por padrão e fica fechada só quando deve', async () => {
+  const { motivoSemTela, gravarPreferencia } = await import('../lib/preferencias.mjs');
+  const env = { CARCARA_HOME: pastaTemp() };
+  assert.equal(motivoSemTela(env, 'win32'), null);
+  assert.equal(motivoSemTela(env, 'darwin'), null);
+  assert.equal(motivoSemTela({ ...env, DISPLAY: ':0' }, 'linux'), null);
+  assert.match(motivoSemTela(env, 'linux'), /interface gráfica/);
+  assert.match(motivoSemTela({ ...env, CI: 'true' }, 'win32'), /CI/);
+  assert.match(motivoSemTela({ ...env, SSH_CONNECTION: '1 2 3 4' }, 'darwin'), /SSH/);
+  assert.match(motivoSemTela({ ...env, CARCARA_SEM_TELA: '1' }, 'win32'), /CARCARA_SEM_TELA/);
+  gravarPreferencia('tela', false, env);
+  assert.match(motivoSemTela(env, 'win32'), /desligada por você/);
+  gravarPreferencia('tela', true, env);
+  assert.equal(motivoSemTela(env, 'win32'), null);
+});
