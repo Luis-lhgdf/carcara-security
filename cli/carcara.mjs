@@ -12,6 +12,7 @@ import { executarCves } from '../agentes/cves/index.mjs';
 import { listarArquivos, encontrarLockfiles } from '../agentes/cves/lockfiles.mjs';
 import { abrirMonitor } from './monitor.mjs';
 import { cor, corPrioridade, mascote, lado, cortar } from './tela.mjs';
+import { verificarVersaoNova } from '../lib/atualizacao.mjs';
 
 const RAIZ_PACOTE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VERSAO = JSON.parse(fs.readFileSync(path.join(RAIZ_PACOTE, 'package.json'), 'utf8')).version;
@@ -61,12 +62,25 @@ function resolverPasta(p) {
   return raiz;
 }
 
+/** Linhas do aviso de versão nova (vazio quando não há). */
+function avisoDeVersao(nova) {
+  if (!nova) return '';
+  return (
+    [
+      `  ${cor.laranja('↑')} ${cor.negrito(`Carcará ${nova.versao} disponível`)} ${cor.cinza(`(você usa ${VERSAO})`)}`,
+      cor.cinza(`    O que mudou e como atualizar: ${nova.link}`),
+    ].join('\n') + '\n\n'
+  );
+}
+
 async function comandoCves(op, { silencioso = false } = {}) {
   const pasta = op._[1];
   // só com --stack e sem pasta: eventos e relatório vão para a pasta atual
   const raizSaida = resolverPasta(pasta);
   const raizAnalise = op.stack && !pasta ? null : raizSaida;
   const humano = !op.json && !silencioso;
+  // consulta em paralelo com a análise: não atrasa nada
+  const versaoNova = silencioso ? Promise.resolve(null) : verificarVersaoNova(VERSAO);
 
   const registro = criarRegistro(raizSaida, {
     aoEmitir: humano
@@ -88,7 +102,8 @@ async function comandoCves(op, { silencioso = false } = {}) {
   registro.emitir('relatorio', 'fim', { mensagem: 'relatório pronto', relatorio: arq });
 
   if (op.json) {
-    process.stdout.write(JSON.stringify({ versao: VERSAO, relatorio: arq, ia: ia?.tipo || null, ...resultado }, null, 2) + '\n');
+    const atualizacao = await versaoNova;
+    process.stdout.write(JSON.stringify({ versao: VERSAO, atualizacao, relatorio: arq, ia: ia?.tipo || null, ...resultado }, null, 2) + '\n');
   } else if (humano) {
     const { contagem, achados } = resultado;
     process.stdout.write('\n');
@@ -103,7 +118,7 @@ async function comandoCves(op, { silencioso = false } = {}) {
     if (!achados.length) process.stdout.write(cor.verde('  Nenhuma vulnerabilidade conhecida nas versões encontradas.\n'));
     process.stdout.write(`\n  Relatório: ${arq}\n`);
     if (!ia) process.stdout.write(cor.cinza('  Sem IA detectada: relatório sem camada explicativa.\n'));
-    process.stdout.write('\n');
+    process.stdout.write('\n' + avisoDeVersao(await versaoNova));
   }
 
   if (op.falharEm) {
@@ -124,6 +139,7 @@ function resumoProjeto(raiz) {
 
 async function telaInicial(op) {
   const raiz = resolverPasta(op._[0]);
+  const versaoNova = verificarVersaoNova(VERSAO, { tempoLimiteMs: 1500 });
   const ia = detectarIa();
   const info = [
     '',
@@ -136,6 +152,7 @@ async function telaInicial(op) {
   const desenho = mascote();
   const texto = desenho.length ? [...Array(Math.max(0, Math.floor((desenho.length - info.length) / 2))).fill(''), ...info] : info;
   process.stdout.write('\n' + lado(desenho.map((l) => '  ' + l), texto, desenho.length ? 30 : 2) + '\n\n');
+  process.stdout.write(avisoDeVersao(await versaoNova));
   const opcoes = [
     ['1', 'Auditoria completa', 'CVEs + código + checklist'],
     ['2', 'Só CVEs das libs', 'rápido, funciona sem IA'],

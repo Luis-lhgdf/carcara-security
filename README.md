@@ -31,12 +31,25 @@ Funciona sem IA. Com IA, explica cada falha no seu código. Seu código e o `.en
 
 ## Usar agora
 
+**O jeito mais fácil:** cole isto no seu agente (Claude Code, Codex, Cursor ou outro que rode comandos).
+Ele roda o Carcará no seu projeto e explica o resultado.
+
+```text
+Quero checar a segurança deste projeto com o Carcará (https://github.com/Luis-lhgdf/carcara-security).
+Na pasta do projeto, rode `npx -y github:Luis-lhgdf/carcara-security cves .` (precisa de Node 22
+ou mais novo e do Git; se faltar algum, me diga como instalar). Depois me explique os achados P0 e
+P1 em palavras simples, com a versão para a qual atualizar cada um, e pergunte antes de mudar
+qualquer arquivo.
+```
+
+Ou escolha a ferramenta:
+
 | Onde | Como |
 |---|---|
+| **Terminal** | `npx github:Luis-lhgdf/carcara-security` na pasta do projeto (Node 22+ e Git) |
 | **Claude Code** | `/plugin marketplace add Luis-lhgdf/carcara-security`, depois `/plugin install carcara@carcara` e `/carcara` |
-| **Codex, Cursor e outros** | `npx skills add Luis-lhgdf/carcara-security`, ou [cole um pedido pronto](docs/usar.md#codex-cursor-e-outros-agentes) |
+| **Codex, Cursor e outros** | `npx skills add Luis-lhgdf/carcara-security` e peça "rode o carcará" |
 | **GitHub** | [workflow pronto](docs/usar.md#github-ci) que falha o CI quando aparece um P0 |
-| **Terminal** | `git clone` deste repositório e `node carcara-security/cli/carcara.mjs` na pasta do projeto |
 
 Comandos completos em [docs/usar.md](docs/usar.md).
 

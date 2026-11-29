@@ -4,9 +4,19 @@ Todas as formas de rodar, com os comandos completos.
 
 [← voltar ao README](../README.md)
 
-## Usar agora
+## Cole no seu agente
 
-### Claude Code
+O jeito mais fácil. Funciona no Claude Code, Codex, Cursor e em qualquer agente que rode comandos:
+
+```text
+Quero checar a segurança deste projeto com o Carcará (https://github.com/Luis-lhgdf/carcara-security).
+Na pasta do projeto, rode `npx -y github:Luis-lhgdf/carcara-security cves .` (precisa de Node 22
+ou mais novo e do Git; se faltar algum, me diga como instalar). Depois me explique os achados P0 e
+P1 em palavras simples, com a versão para a qual atualizar cada um, e pergunte antes de mudar
+qualquer arquivo.
+```
+
+## Claude Code
 
 ```text
 /plugin marketplace add Luis-lhgdf/carcara-security
@@ -16,21 +26,15 @@ Todas as formas de rodar, com os comandos completos.
 
 O último comando roda na pasta do projeto: a IA lista as falhas, explica cada uma e propõe a correção.
 
-### Codex, Cursor e outros agentes
+## Codex, Cursor e outros agentes
 
 ```bash
 npx skills add Luis-lhgdf/carcara-security
 ```
 
-Ou cole este pedido no agente, com o projeto aberto:
+Depois é só pedir "rode o carcará neste projeto". Sem instalar nada, use o [pedido pronto](#cole-no-seu-agente).
 
-```text
-Rode o Carcará neste projeto: clone https://github.com/Luis-lhgdf/carcara-security numa pasta
-temporária, execute `node <pasta>/cli/carcara.mjs cves .` aqui e me explique os achados P0 e P1
-em palavras simples, com a versão para a qual atualizar.
-```
-
-### GitHub (CI)
+## GitHub (CI)
 
 Salve em `.github/workflows/carcara.yml`. Roda a cada push e toda segunda, e falha se aparecer um P0:
 
@@ -50,27 +54,48 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-      - run: git clone --depth 1 https://github.com/Luis-lhgdf/carcara-security /tmp/carcara
-      - run: node /tmp/carcara/cli/carcara.mjs cves . --falhar-em P0
+      - run: npx -y github:Luis-lhgdf/carcara-security cves . --falhar-em P0
 ```
 
 > Em repositório público, o log do Actions é público e mostra os achados. A Action oficial, com
 > alerta por canal privado, chega na v0.4.
 
-### Terminal
+## Terminal
+
+Na pasta do seu projeto:
 
 ```bash
-git clone https://github.com/Luis-lhgdf/carcara-security
-cd meu-projeto
-node ../carcara-security/cli/carcara.mjs
+npx github:Luis-lhgdf/carcara-security
 ```
 
-Node 22 ou mais novo. Quando o pacote estiver no npm, vira só `npx carcara`.
+Precisa do Node 22 ou mais novo e do Git. O npx baixa o Carcará direto do GitHub e roda, sem instalar nada.
+Quando o pacote estiver no npm, vira só `npx carcara`.
+
+## Atualizar
+
+A CLI avisa quando sai uma versão nova, na tela inicial e no fim da análise:
+
+```text
+  ↑ Carcará 0.2.0 disponível (você usa 0.1.0)
+    O que mudou e como atualizar: https://github.com/Luis-lhgdf/carcara-security/releases/latest
+```
+
+| Como você usa | Como atualizar |
+|---|---|
+| `npx github:Luis-lhgdf/carcara-security` | nada a fazer: cada execução já baixa a versão mais nova |
+| Plugin do Claude Code | em `/plugin`, atualize o marketplace `carcara` |
+| Skill | rode `npx skills add Luis-lhgdf/carcara-security` de novo |
+| Clone do repositório | `git pull` |
+
+O que mudou em cada versão está no [CHANGELOG](../CHANGELOG.md). Para desligar o aviso (e essa
+consulta ao GitHub), defina `CARCARA_SEM_AVISO_DE_VERSAO=1`.
 
 ## Uso rápido
 
+Enquanto o pacote não está no npm, troque `npx carcara` por `npx github:Luis-lhgdf/carcara-security`.
+
 ```bash
-npx carcara                                # tela inicial
+npx github:Luis-lhgdf/carcara-security    # tela inicial (em breve: npx carcara)
 npx carcara cves                           # CVEs da pasta atual
 npx carcara cves ../meu-projeto --json     # saída para CI ou para a skill
 npx carcara cves --stack "Django 4.2.1, PostgreSQL 15"

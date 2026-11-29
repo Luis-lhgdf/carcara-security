@@ -1,0 +1,33 @@
+# Changelog
+
+Todas as mudanças que importam para quem usa o Carcará. O formato segue o
+[Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o
+[Versionamento Semântico](https://semver.org/lang/pt-BR/).
+
+Cada versão vira uma tag `vX.Y.Z` e uma [release no GitHub](https://github.com/Luis-lhgdf/carcara-security/releases).
+A CLI avisa quando sai uma versão nova (veja [docs/usar.md](docs/usar.md#atualizar)).
+
+## [Não lançado]
+
+## [0.1.0] - 2026-11-28
+
+Primeira versão pública.
+
+### Adicionado
+
+- Agente de CVEs: lê lockfiles de npm, Composer, PyPI, Cargo e RubyGems, além de Dockerfile,
+  compose, `.nvmrc`, `.tool-versions` e workflows do GitHub Actions.
+- Casamento de versão pelo OSV (osv-scanner, se instalado, ou API do OSV), com prioridade P0/P1/P2
+  por CISA KEV e EPSS e fim de suporte pelo endoflife.date.
+- Avisos de pacote malicioso (`MAL-`), imagem `latest` e Action fixada por tag em vez de SHA.
+- Modo `--stack` para analisar só a descrição da stack, sem pasta.
+- CLI sem dependências: tela inicial com o mascote em pixel art, `cves` (com `--json` e
+  `--falhar-em`) e `monitor`, que acompanha os eventos em `.carcara/eventos.jsonl`.
+- Relatório em Markdown em `.carcara/relatorios/`, fora do Git.
+- Plugin do Claude Code (`/carcara`), skill para Codex, Cursor e outros agentes, e o checklist
+  `SEC-*` com 202 itens.
+- Aviso de versão nova na tela inicial, no fim da análise e no `--json` (campo `atualizacao`).
+- Uso sem npm: `npx github:Luis-lhgdf/carcara-security`.
+
+[Não lançado]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Luis-lhgdf/carcara-security/releases/tag/v0.1.0

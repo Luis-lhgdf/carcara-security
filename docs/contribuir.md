@@ -47,3 +47,19 @@ falhas abertas): não vai para o Git nem para issue ou PR público.
 3. Commits em português.
 
 Vulnerabilidade no próprio Carcará: veja [SECURITY.md](../SECURITY.md). Nada de issue pública.
+
+## Lançar uma versão
+
+1. Mova o que está em `[Não lançado]` no [CHANGELOG](../CHANGELOG.md) para `## [X.Y.Z] - AAAA-MM-DD`
+   e atualize os links do fim do arquivo.
+2. Troque `version` no `package.json` (e em `.claude-plugin/plugin.json`). `npm test` confere que
+   o CHANGELOG tem a versão do `package.json`.
+3. Commit, tag e release:
+
+   ```bash
+   git tag -a vX.Y.Z -m "vX.Y.Z"
+   git push origin main vX.Y.Z
+   gh release create vX.Y.Z --title "vX.Y.Z" --notes "<trecho da versão no CHANGELOG>"
+   ```
+
+A release publicada é o que dispara o aviso de versão nova em quem usa o Carcará.

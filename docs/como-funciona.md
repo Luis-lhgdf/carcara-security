@@ -65,7 +65,8 @@ workflows do GitHub Actions.
 
 A CLI não lê segredos nem envia código. Para a rede vão só nomes e versões de pacotes públicos
 (api.osv.dev), IDs de CVE (api.first.org), o catálogo KEV (cisa.gov) e nomes de produtos
-(endoflife.date). Eventos e relatórios ficam em `<projeto>/.carcara/`, que já vem com `.gitignore`
+(endoflife.date). Uma vez por dia, a CLI também lê a última release no GitHub (api.github.com) para
+avisar de versão nova; `CARCARA_SEM_AVISO_DE_VERSAO=1` desliga. Eventos e relatórios ficam em `<projeto>/.carcara/`, que já vem com `.gitignore`
 próprio.
 
 ## Monitor

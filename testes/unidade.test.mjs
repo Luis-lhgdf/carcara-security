@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { lerPackageLock, lerYarnLock, lerComposerLock, lerRequirements, lerTomlPackages, lerGemfileLock, encontrarLockfiles } from '../agentes/cves/lockfiles.mjs';
 import { normalizar, versaoCorrigida, extrairDoOsvScanner } from '../agentes/cves/osv.mjs';
@@ -135,4 +136,22 @@ test('eventos + monitor: gravação, leitura incremental e desenho', () => {
   const tela = desenhar(estado, { raiz, largura: 100, altura: 30 });
   assert.match(tela, /CVE-1/);
   assert.throws(() => reg.emitir('cves', 'inventado'));
+});
+
+test('aviso de versão nova: só quando a release é mais nova que a versão em uso', async () => {
+  const { versaoMaisNova } = await import('../lib/atualizacao.mjs');
+  assert.deepEqual(versaoMaisNova('v0.2.0', '0.1.0', 'x'), { versao: '0.2.0', link: 'x' });
+  assert.equal(versaoMaisNova('v0.1.0', '0.1.0'), null);
+  assert.equal(versaoMaisNova('v0.1.0', '0.2.0'), null);
+  assert.equal(versaoMaisNova('v0.10.0', '0.9.9').versao, '0.10.0');
+  assert.equal(versaoMaisNova('nightly', '0.1.0'), null);
+  assert.equal(versaoMaisNova(undefined, '0.1.0'), null);
+});
+
+test('CHANGELOG tem a entrada da versão do package.json', () => {
+  const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const { version } = JSON.parse(fs.readFileSync(path.join(raiz, 'package.json'), 'utf8'));
+  const changelog = fs.readFileSync(path.join(raiz, 'CHANGELOG.md'), 'utf8');
+  const titulos = changelog.split(/\r?\n/).filter((l) => l.startsWith('## ['));
+  assert.ok(titulos.some((l) => l.startsWith(`## [${version}]`)), `falta "## [${version}]" no CHANGELOG`);
 });
