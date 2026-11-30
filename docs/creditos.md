@@ -24,7 +24,7 @@ para cá.
 | Ferramenta | Licença | Uso no Carcará |
 |---|---|---|
 | [osv-scanner](https://github.com/google/osv-scanner) | Apache-2.0 | leitura de lockfiles com cobertura maior (v0.1) |
-| [Trivy](https://github.com/aquasecurity/trivy) | Apache-2.0 | imagens e sistema operacional (planejado) |
+| [Trivy](https://github.com/aquasecurity/trivy) | Apache-2.0 | configuração de Dockerfile e docker-compose, opcional (v0.3) |
 | [Semgrep](https://github.com/semgrep/semgrep) | LGPL-2.1 | padrões inseguros no código (v0.3) |
 | [Gitleaks](https://github.com/gitleaks/gitleaks) | MIT | segredos no repositório (v0.3) |
 | [zizmor](https://github.com/zizmorcore/zizmor) | MIT | workflows do GitHub Actions (v0.3) |
