@@ -9,6 +9,8 @@ A CLI avisa quando sai uma versão nova (veja [docs/usar.md](docs/usar.md#atuali
 
 ## [Não lançado]
 
+## [0.3.1] - 2026-11-29
+
 ### Corrigido
 
 - Menu do terminal: dentro de Configurações e Agendar, **q** (ou Esc) fecha a tela e volta ao menu;
@@ -212,7 +214,8 @@ Primeira versão pública.
 - Aviso de versão nova na tela inicial, no fim da análise e no `--json` (campo `atualizacao`).
 - Uso sem npm: `npx github:Luis-lhgdf/carcara-security`.
 
-[Não lançado]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.3.0...HEAD
+[Não lançado]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.4...v0.3.0
 [0.2.4]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/Luis-lhgdf/carcara-security/compare/v0.2.2...v0.2.3

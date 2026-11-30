@@ -12,7 +12,7 @@
       "name": "carcara-security",
       "source": "./",
       "description": "Auditoria de segurança: CVEs das libs, checklist SEC-* e relatório priorizado.",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "category": "security"
     }
   ]
