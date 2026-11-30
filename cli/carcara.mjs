@@ -206,6 +206,34 @@ function resumoProjeto(raiz) {
   return [...ecos, ...extras].join(', ') || 'nenhum manifesto reconhecido';
 }
 
+/**
+ * Espera uma tela do navegador (configurações, agendar) até ela fechar sozinha ou a pessoa apertar
+ * q, Esc ou Ctrl+C no terminal. `fechar` fecha a(s) tela(s). Vindo do menu, volta para ele.
+ */
+async function esperarTelaOuTecla(aguardar, fechar, { doMenu = false } = {}) {
+  process.stdout.write(cor.cinza(`  [q] ${doMenu ? 'voltar ao menu' : 'fechar'}  ·  a tela fecha sozinha depois de 15 min parada\n\n`));
+  const stdin = process.stdin;
+  let ouvir = null;
+  if (stdin.isTTY) {
+    ouvir = (b) => {
+      const k = b.toString().toLowerCase();
+      if (k === 'q' || k === '\u001b' || k === '\u0003') fechar();
+    };
+    stdin.setRawMode(true);
+    stdin.resume();
+    stdin.on('data', ouvir);
+  }
+  try {
+    await aguardar();
+  } finally {
+    if (ouvir) {
+      stdin.off('data', ouvir);
+      stdin.setRawMode(false);
+      stdin.pause();
+    }
+  }
+}
+
 function lerTecla() {
   return new Promise((resolve) => {
     const stdin = process.stdin;
@@ -243,6 +271,8 @@ async function telaInicial(op) {
     ['4', 'Agendar', 'verificações automáticas: projetos, o que verificar, frequência e horário'],
     ['5', 'Configurações', 'tela, aviso de versão e ferramentas'],
   ];
+  for (let volta = 0; ; volta++) {
+  if (volta) process.stdout.write(`\n  ${cor.laranja(cor.negrito('Carcará'))} ${cor.cinza('· menu')}\n\n`);
   for (const [k, t, d] of opcoes) process.stdout.write(`  ${cor.laranja('[' + k + ']')} ${t.padEnd(15)} ${cor.cinza(d)}\n`);
   process.stdout.write(cor.cinza('\n  [q] sair   ·   cada opção abre uma tela no navegador\n\n'));
 
@@ -254,19 +284,14 @@ async function telaInicial(op) {
     tecla = await lerTecla();
   }
   if (ENTER.includes(tecla)) tecla = '1';
-  switch (tecla) {
-    case '1':
-      return comandoAuditoria({ ...op, _: ['auditoria', raiz] });
-    case '2':
-      return comandoCves({ ...op, _: ['cves', raiz] });
-    case '3':
-      return comandoPentest({ ...op, _: ['pentest'] });
-    case '4':
-      return comandoVarredura({ ...op, _: ['varredura', raiz] });
-    case '5':
-      return comandoConfiguracoes(op);
-    default:
-      process.stdout.write('\n');
+  if (!['1', '2', '3', '4', '5'].includes(tecla)) return void process.stdout.write('\n');
+  const doMenu = { ...op, doMenu: true };
+  if (tecla === '1') await comandoAuditoria({ ...doMenu, _: ['auditoria', raiz] });
+  else if (tecla === '2') await comandoCves({ ...doMenu, _: ['cves', raiz] });
+  else if (tecla === '3') await comandoPentest({ ...doMenu, _: ['pentest'] });
+  else if (tecla === '4') await comandoVarredura({ ...doMenu, _: ['varredura', raiz] });
+  else await comandoConfiguracoes(doMenu);
+  process.exitCode = undefined; // um aviso de uma opção (ex.: recusa do pentest) não encerra o menu
   }
 }
 
@@ -369,7 +394,7 @@ async function comandoAuditoria(op) {
 }
 
 /** Configurações numa tela do navegador. */
-async function comandoConfiguracoes() {
+async function comandoConfiguracoes(op = {}) {
   let varreduras = null;
   const tela = await abrirTelaConfig({
     versao: VERSAO,
@@ -378,9 +403,8 @@ async function comandoConfiguracoes() {
       return varreduras.url;
     },
   });
-  process.stdout.write(`\n  ${cor.laranja(cor.negrito('Carcará · configurações'))}\n  Tela aberta no navegador: ${tela.url}\n  ${cor.cinza('Só no seu computador. Feche com Ctrl+C (ou ela fecha sozinha depois de 15 min parada).')}\n\n`);
-  process.on('SIGINT', () => Promise.all([tela.fechar(), varreduras?.fechar()]).then(() => process.exit(0)));
-  await tela.aguardar();
+  process.stdout.write(`\n  ${cor.laranja(cor.negrito('Carcará · configurações'))}\n  Tela aberta no navegador: ${tela.url}\n  ${cor.cinza('Só no seu computador.')}\n`);
+  await esperarTelaOuTecla(() => tela.aguardar(), () => tela.fechar(), { doMenu: op.doMenu });
   await varreduras?.fechar();
 }
 
@@ -416,11 +440,9 @@ async function comandoVarredura(op) {
   process.stdout.write(`
   ${cor.laranja(cor.negrito('Carcará · agendar verificações'))}
   Tela aberta no navegador: ${tela.url}
-  ${cor.cinza('Só no seu computador. Feche com Ctrl+C (ou ela fecha sozinha depois de 15 min parada).')}
-
+  ${cor.cinza('Só no seu computador.')}
 `);
-  process.on('SIGINT', () => tela.fechar().then(() => process.exit(0)));
-  await tela.aguardar();
+  await esperarTelaOuTecla(() => tela.aguardar(), () => tela.fechar(), { doMenu: op.doMenu });
 }
 
 /** Lê uma linha digitada (para o endereço e o "AUTORIZO host"). */

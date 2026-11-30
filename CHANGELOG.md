@@ -9,6 +9,11 @@ A CLI avisa quando sai uma versão nova (veja [docs/usar.md](docs/usar.md#atuali
 
 ## [Não lançado]
 
+### Corrigido
+
+- Menu do terminal: dentro de Configurações e Agendar, **q** (ou Esc) fecha a tela e volta ao menu;
+  antes o terminal ficava preso esperando a tela. Vindo do menu, toda opção volta para ele no fim.
+
 ## [0.3.0] - 2026-11-29
 
 ### Adicionado
