@@ -25,10 +25,11 @@ para cá.
 |---|---|---|
 | [osv-scanner](https://github.com/google/osv-scanner) | Apache-2.0 | leitura de lockfiles com cobertura maior (v0.1) |
 | [Trivy](https://github.com/aquasecurity/trivy) | Apache-2.0 | configuração de Dockerfile e docker-compose, opcional (v0.3) |
-| [Semgrep](https://github.com/semgrep/semgrep) | LGPL-2.1 | padrões inseguros no código (v0.3) |
-| [Gitleaks](https://github.com/gitleaks/gitleaks) | MIT | segredos no repositório (v0.3) |
-| [zizmor](https://github.com/zizmorcore/zizmor) | MIT | workflows do GitHub Actions (v0.3) |
+| [Semgrep](https://github.com/semgrep/semgrep) | LGPL-2.1 | padrões inseguros no código (v0.4) |
+| [Gitleaks](https://github.com/gitleaks/gitleaks) | MIT | segredos no repositório (v0.4) |
+| [zizmor](https://github.com/zizmorcore/zizmor) | MIT | workflows do GitHub Actions (v0.4) |
 | [Nuclei](https://github.com/projectdiscovery/nuclei) | MIT | pentest, opcional (v0.3) |
+| [security-audit](https://github.com/cloudflare/security-audit-skill) (Cloudflare) | MIT | skill que a IA usa na auditoria completa para caçar falhas no código, com o aceite da pessoa (v0.3.2) |
 | [Strix](https://github.com/usestrix/strix) | Apache-2.0 | pentest com IA, só em staging (futuro) |
 
 A base de conhecimento se apoia em material público do [OWASP](https://owasp.org) (Top 10, ASVS,

@@ -98,11 +98,12 @@ no quadro **Cobertura**, o que cada uma acrescentaria naquele projeto e como ins
 | [osv-scanner](https://github.com/google/osv-scanner) | Bibliotecas | mais formatos de lockfile |
 | [Trivy](https://github.com/aquasecurity/trivy) | Bibliotecas, se houver Dockerfile ou docker-compose | configuração das imagens (usuário root, versão sem fixar, segredo na imagem) |
 | [Nuclei](https://github.com/projectdiscovery/nuclei) | Pentest | verificações da comunidade (no passivo, só as seguras) |
+| [security-audit](https://github.com/cloudflare/security-audit-skill) (skill da Cloudflare) | Código, na auditoria completa pela IA | caça falhas no código por classe de ataque e confirma cada uma com um verificador independente. A IA pergunta antes de usar, porque abre muitos subagentes |
 
 `npx carcara-security ferramentas` lista o que está instalado e o comando para instalar no seu
 sistema; `ferramentas --instalar trivy` mostra o comando e pergunta antes de rodar. Só pelo
-gerenciador de pacotes (winget, Scoop, Homebrew, Go), nunca `curl | bash`. Gitleaks, Semgrep e
-zizmor chegam com a análise de código.
+gerenciador de pacotes (winget, Scoop, Homebrew, Go) ou, para a skill, pelo instalador `skills`
+(`npx skills add`), nunca `curl | bash`. Gitleaks, Semgrep e zizmor chegam com a análise de código.
 
 
 Na pasta do seu projeto:

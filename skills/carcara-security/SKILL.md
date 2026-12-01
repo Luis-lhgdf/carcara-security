@@ -143,6 +143,29 @@ na **pasta do Carcará**, que vem inteira no pacote do npm. Para achá-la:
    `checklist/INDICE.md` → relatório no modelo `relatorios/MODELO.md` → correções P0/P1/P2.
    Grave o relatório completo em `<pasta>/.carcara/relatorios/<AAAA-MM-DD>-auditoria.md`.
 
+   **Código com a skill `security-audit` da Cloudflare (opcional).** Ela caça falhas no código por
+   classe de ataque e passa cada candidato a um verificador novo que tenta derrubá-lo. Não casa
+   versões com bases de CVE (isso é o passo 2), então as duas se somam.
+   - Só use se ela aparecer na sua lista de skills (ou `npx -y carcara-security ferramentas --json`
+     mostrar `security-audit` instalada). Se faltar, diga em uma linha que dá para instalar com
+     `npx carcara-security ferramentas --instalar security-audit` e siga sem ela: o checklist cobre o
+     código. Não instale por conta própria.
+   - **Pergunte antes** (uma pergunta, com opções): ela abre muitos subagentes e pode levar horas.
+     Ofereça o perfil `quick` (Recomendado), `standard` ou `deep`, e o escopo (repositório inteiro ou
+     as pastas mais sensíveis: login, pagamentos, upload, API).
+   - Peça o **modo de auditoria completa** dela, com saída em `<pasta>/.carcara/security-audit/`
+     (fora do Git, pelo `.gitignore` da `.carcara`). As regras dela valem junto com as do Carcará:
+     sem sandbox do sistema, código do projeto não é executado (o achado fica `needs_validation`);
+     nada de testar o site no ar por ela (para isso, o passo 6).
+   - Registre como uma frente: `--frente "código (security-audit)" --agente codigo`, com início,
+     progresso e fim.
+   - Ao terminar, leia `findings.json` e traga para o relatório do Carcará: `confirmed` vira achado
+     (`critical` → P0, `high` → P1, `medium`/`low` → P2; ajuste pelos critérios da Etapa 6 do
+     `AGENTS.md` e diga por quê), ligado ao item `SEC-*` que ele reprova ou como achado extra;
+     `needs_validation` vira `NÃO TESTÁVEL` com o fato que falta; `rejected` não entra. Confira
+     `arquivo:linha` de cada P0 e P1 antes de registrar. Cite a skill e o caminho dos arquivos dela
+     no relatório.
+
 6. **Pentest (o site no ar, visto de fora).** Antes de rodar qualquer coisa, pergunte à pessoa,
    na conversa (no Claude Code, com a ferramenta de pergunta):
    - o endereço (um site por vez);

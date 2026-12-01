@@ -16,7 +16,9 @@ seu projeto ──► inventário ──► pergunta na hora ──► relatóri
 1. **Lê** as versões exatas que você usa: lockfiles, Dockerfile, `.nvmrc`, workflows.
 2. **Pergunta** às bases públicas se alguma dessas versões é vulnerável, maliciosa ou fora de suporte.
 3. **Prioriza** com dados de exploração real e diz para qual versão subir.
-4. Com IA disponível, **explica** cada achado em português e roda o checklist `SEC-*`.
+4. Com IA disponível, **explica** cada achado em português e roda o checklist `SEC-*`. Na auditoria
+   completa, se você aceitar, ela também usa a skill
+   [security-audit](https://github.com/cloudflare/security-audit-skill) da Cloudflare para caçar falhas no código.
 
 ## Sempre atualizado?
 

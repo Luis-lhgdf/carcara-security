@@ -2,16 +2,27 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import { FERRAMENTAS, cobertura, receitaDeInstalacao, comoInstalar, textoCobertura, detectar } from '../lib/ferramentas.mjs';
 import { lerSaidaTrivy, argumentosTrivy } from '../agentes/cves/trivy.mjs';
 
 test('ferramentas: registro coerente', () => {
   for (const f of FERRAMENTAS) {
     assert.ok(f.id && f.nome && f.repo && f.licenca && f.etapa && f.para, f.id);
-    if (!f.futura) assert.ok(f.instalar && f.pagina && f.versao, f.id);
+    if (!f.futura) assert.ok(f.instalar && f.pagina && (f.versao || f.skill), f.id);
     for (const receitas of Object.values(f.instalar || {})) for (const r of receitas) assert.doesNotMatch(r.cmd, /curl|wget|\|\s*(ba)?sh/, `${f.id}: nada de curl | bash`);
   }
   assert.equal(detectar('gitleaks'), null, 'futura não é detectada');
+});
+
+test('ferramentas: skill da Cloudflare é detectada pela pasta, sem rodar nada', () => {
+  const so = (...pastas) => ({ home: '/home/a', cwd: '/proj', existe: (p) => pastas.some((x) => p === path.join(x, 'SKILL.md')), rodar: () => assert.fail('skill não se executa') });
+  assert.equal(detectar('security-audit', so()), null);
+  const global = detectar('security-audit', so(path.join('/home/a', '.claude', 'skills', 'security-audit')));
+  assert.deepEqual(global, { exe: path.join('/home/a', '.claude', 'skills', 'security-audit'), versao: 'skill' });
+  assert.ok(detectar('security-audit', so(path.join('/proj', '.agents', 'skills', 'security-audit'))), 'no projeto também vale');
+  const r = receitaDeInstalacao('security-audit', { plataforma: 'win32', achar: (c) => (c === 'npx' ? 'C:/npx.cmd' : null) });
+  assert.match(r.cmd, /skills add https:\/\/github\.com\/cloudflare\/security-audit-skill --skill security-audit .*-y$/);
 });
 
 test('ferramentas: receita pelo gerenciador que existe, ou a página oficial', () => {

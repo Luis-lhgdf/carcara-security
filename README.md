@@ -68,7 +68,7 @@ aparece na próxima vez que você rodar. [Como ele decide a prioridade](docs/com
 |---|---|
 | v0.1 | falhas conhecidas nas bibliotecas, plugin, skill, CLI e relatório |
 | v0.2 | mais formatos (Java, Go, .NET, pnpm, Pipfile), tela ao vivo e varreduras agendadas |
-| **v0.3** | pentest: o site visto de fora, passivo por padrão; ativo só em staging, com autorização |
+| **v0.3** | pentest: o site visto de fora, passivo por padrão; ativo só em staging, com autorização; skill [security-audit](https://github.com/cloudflare/security-audit-skill) da Cloudflare no código, na auditoria completa |
 | v0.4 | análise de código: segredos, padrões inseguros e workflows |
 | v0.5 | aviso antes de instalar pacote e Action oficial com alerta privado |
 

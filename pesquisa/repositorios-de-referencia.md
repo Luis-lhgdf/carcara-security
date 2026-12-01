@@ -45,6 +45,22 @@ parada.
 | [qazbnm456/awesome-web-security](https://github.com/qazbnm456/awesome-web-security) | qazbnm456 | ~13,9 mil | 2026-09 | sem SPDX | Índice de material de segurança web por classe (XSS, SSRF, CSP…) | comunidade confiável (só índice) |
 | [trimstray/the-book-of-secret-knowledge](https://github.com/trimstray/the-book-of-secret-knowledge) | trimstray | ~250 mil | **2024-11** | MIT | One-liners, ferramentas e manuais de sysadmin/segurança | **cuidado** (parado desde 2024) |
 
+## Skills de auditoria para agentes
+
+> Consultado em 2026-12-01 no repositório e no [post de lançamento](https://blog.cloudflare.com/build-your-own-vulnerability-harness)
+> (18/06/2026). Sem releases nem tags: a skill muda direto no `main`.
+
+| Repositório | Dono | ★ | Licença | O que oferece | Confiança |
+|---|---|---|---|---|---|
+| [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | Cloudflare | ~81 mil | MIT | Skill `security-audit`: auditoria de código em 6 fases (reconhecimento, caça por classe de ataque, validação por verificador independente, `findings.json` validado por schema, reverificação, relatório). Não casa versões com bases de CVE nem testa o site no ar | oficial |
+
+O que adotar: **quem confirma o achado nunca é quem o achou**; três estados de achado
+(`confirmed`, `needs_validation` com o fato exato que falta, `rejected`), que casam com
+`FALHA`/`NÃO TESTÁVEL`/descartado; e "lacuna de defesa em profundidade é nota de hardening, não
+vulnerabilidade". O README diz que uma execução achou cerca de metade do que execuções repetidas
+acharam: rodar mais de uma vez nos fluxos L3. Integrada como ferramenta opcional (`security-audit` em
+`lib/ferramentas.mjs`), chamada pela skill do Carcará.
+
 ## O que adotar de cada um
 
 ### Organização

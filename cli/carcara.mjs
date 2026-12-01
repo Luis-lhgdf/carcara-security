@@ -591,7 +591,7 @@ async function comandoFerramentas(op) {
     if (String(await lerTecla()).toLowerCase() !== 's') return void process.stdout.write('  Nada foi instalado.\n');
     const res = spawnSync(r.cmd, { stdio: 'inherit', shell: true });
     const depois = detectar(f.id);
-    process.stdout.write(depois ? cor.verde(`\n  ${f.nome} ${depois.versao} instalado.\n`) : cor.amarelo(`\n  O comando terminou (código ${res.status}), mas o ${f.nome} ainda não aparece no PATH. Abra um terminal novo e rode de novo.\n`));
+    process.stdout.write(depois ? cor.verde(`\n  ${f.nome} ${depois.versao} instalado.\n`) : cor.amarelo(f.skill ? `\n  O comando terminou (código ${res.status}), mas a skill ${f.nome} não apareceu nas pastas de skills (~/.claude, ~/.agents, ~/.codex). Veja a saída acima ou instale pela página: ${f.pagina}\n` : `\n  O comando terminou (código ${res.status}), mas o ${f.nome} ainda não aparece no PATH. Abra um terminal novo e rode de novo.\n`));
     return;
   }
 
@@ -603,8 +603,8 @@ async function comandoFerramentas(op) {
     process.stdout.write(`\n  ${cor.negrito(titulo)}\n`);
     for (const { f, d } of linhas.filter((x) => x.f.etapa === etapa)) {
       const estado = f.futura ? cor.cinza(`em breve (${f.desde})`) : d ? cor.verde(`✓ ${d.versao}`) : cor.amarelo('não instalado');
-      process.stdout.write(`  ${f.nome.padEnd(12)} ${estado}\n  ${''.padEnd(12)} ${cor.cinza(f.para)}\n`);
-      if (!f.futura && !d) process.stdout.write(`  ${''.padEnd(12)} ${cor.cinza('instalar:')} ${comoInstalar(f.id)}  ${cor.cinza(`ou npx carcara-security ferramentas --instalar ${f.id}`)}\n`);
+      process.stdout.write(`  ${f.nome.padEnd(15)} ${estado}\n  ${''.padEnd(15)} ${cor.cinza(f.para)}\n`);
+      if (!f.futura && !d) process.stdout.write(`  ${''.padEnd(15)} ${cor.cinza('instalar:')} ${comoInstalar(f.id)}  ${cor.cinza(`ou npx carcara-security ferramentas --instalar ${f.id}`)}\n`);
     }
   }
   process.stdout.write('\n');
